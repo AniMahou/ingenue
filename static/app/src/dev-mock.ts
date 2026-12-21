@@ -12,6 +12,7 @@ const tasks = [
 ];
 let run: Run | undefined;
 let attempts: (StoredAttempt & { script: RunEvent[]; begun: number })[] = [];
+let kept: unknown;
 
 function make(taskId: string, number: number, fixText?: string) {
   const task = tasks.find((t) => t.id === taskId)!;
@@ -59,7 +60,10 @@ export async function mock(key: string, payload: any) {
   await new Promise((r) => setTimeout(r, 120));
   const at = () => attempts.find((a) => a.taskId === payload.taskId && a.number === payload.number)!;
   switch (key) {
-    case 'home': return { ok: true, data: { spaces: [{ id: '1', key: 'ENG', name: 'Engineering' }], latest: run ? 'dev' : null, defaults: { role: SAMPLE_ROLE, starter: SAMPLE_STARTER } } };
+    case 'home': tick(); return { ok: true, data: { latest: run ? 'dev' : null, snapshot: run ? structuredClone({ run, attempts }) : null, hasRecording: !!kept, defaults: { role: SAMPLE_ROLE, starter: SAMPLE_STARTER } } };
+    case 'spaces': return { ok: true, data: [{ id: '1', key: 'ENG', name: 'Engineering' }] };
+    case 'keep-recording': kept = structuredClone({ run, attempts }); return { ok: true, data: { kept: true } };
+    case 'recording': return kept ? { ok: true, data: structuredClone(kept) } : { ok: false, error: 'No run has been kept as a recording yet.' };
     case 'pages': return { ok: true, data: SAMPLE_PAGES.map((s) => ({ id: s.key, title: s.title, parentId: s.key === 'root' ? null : 'root' })) };
     case 'sample': return { ok: true, data: { rootId: 'root' } };
     case 'start':

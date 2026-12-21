@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { call, enableTheme } from './api.ts';
-import type { Home, PageOption, Snapshot } from './api.ts';
+import type { Home, PageOption, Snapshot, Space } from './api.ts';
 import { Action, RunView } from './RunView.tsx';
+import { Replay } from './Replay.tsx';
 import './style.css';
 
 function App() {
@@ -10,9 +11,12 @@ function App() {
   const [runId, setRunId] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [error, setError] = useState('');
+  const [recording, setRecording] = useState<Snapshot>();
 
   useEffect(() => {
-    call<Home>('home').then((h) => { setHome(h); setRunId(h.latest); }).catch((e) => setError(e.message));
+    call<Home>('home')
+      .then((h) => { setHome(h); setRunId(h.latest); if (h.snapshot) setSnapshot(h.snapshot); })
+      .catch((e) => setError(e.message));
   }, []);
 
   const refresh = useCallback(async () => {
@@ -40,22 +44,57 @@ function App() {
     return () => { stopped = true; clearTimeout(timer); };
   }, [runId, refresh, working]);
 
-  if (!home) return <main>{error ? <p className="error" role="alert">{error}</p> : <p className="working">Opening Ingénue…</p>}</main>;
+  if (!home) return <main>{error ? <p className="error" role="alert">{error}</p> : <Opening />}</main>;
+  if (recording) return <Replay recording={recording} onClose={() => setRecording(undefined)} />;
   if (runId && snapshot) {
-    return <RunView snapshot={snapshot} onChanged={refresh} onNew={() => { setRunId(null); setSnapshot(undefined); }} />;
+    return (
+      <RunView
+        snapshot={snapshot}
+        onChanged={refresh}
+        onNew={() => { setRunId(null); setSnapshot(undefined); }}
+        onKept={() => setHome({ ...home, hasRecording: true })}
+      />
+    );
   }
   if (runId && !error) return <main><p className="working">Opening your last run…</p></main>;
-  return <Setup home={home} onStarted={(id) => { setSnapshot(undefined); setError(''); setRunId(id); }} />;
+  return (
+    <Setup
+      home={home}
+      onStarted={(id) => { setSnapshot(undefined); setError(''); setRunId(id); }}
+      onWatch={setRecording}
+    />
+  );
 }
 
-function Setup({ home, onStarted }: { home: Home; onStarted: (runId: string) => void }) {
-  const [spaceId, setSpaceId] = useState(home.spaces[0]?.id ?? '');
+/** The outline of the run screen, shown while the first call is on its way. */
+function Opening() {
+  return (
+    <div className="opening" aria-busy="true">
+      <p className="working">Opening Ingénue…</p>
+      <div className="ghost title" />
+      <div className="ghost line" />
+      <div className="ghost line short" />
+    </div>
+  );
+}
+
+interface SetupProps { home: Home; onStarted: (runId: string) => void; onWatch: (recording: Snapshot) => void }
+
+function Setup({ home, onStarted, onWatch }: SetupProps) {
+  const [spaces, setSpaces] = useState<Space[]>();
+  const [spaceId, setSpaceId] = useState('');
   const [pages, setPages] = useState<PageOption[]>([]);
   const [startPageId, setStart] = useState('');
   const [role, setRole] = useState(home.defaults.role);
   const [starter, setStarter] = useState(home.defaults.starter.join('\n'));
   const [askInComments, setAsk] = useState(true);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    call<Space[]>('spaces')
+      .then((list) => { setSpaces(list); setSpaceId(list[0]?.id ?? ''); })
+      .catch((e) => setError((e as Error).message));
+  }, []);
 
   const load = useCallback(async (select?: string) => {
     if (!spaceId) return;
@@ -89,8 +128,9 @@ function Setup({ home, onStarted }: { home: Home; onStarted: (runId: string) => 
         <div className="pair">
           <label>
             Space
-            <select value={spaceId} onChange={(e) => setSpaceId(e.target.value)}>
-              {home.spaces.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            <select value={spaceId} disabled={!spaces} onChange={(e) => setSpaceId(e.target.value)}>
+              {!spaces && <option>Loading spaces…</option>}
+              {spaces?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </label>
           <label>
@@ -117,6 +157,13 @@ function Setup({ home, onStarted }: { home: Home; onStarted: (runId: string) => 
         {error && <p className="error" role="alert">{error}</p>}
         <Action label="Send a newcomer" disabled={!startPageId || !role.trim()} run={send} onDone={() => {}} />
       </form>
+      {home.hasRecording && (
+        <aside>
+          <h2>Showing this to someone?</h2>
+          <p>Replay the run you kept. It looks like a live run, but nothing new happens.</p>
+          <Action label="Watch the recording" run={async () => onWatch(await call<Snapshot>('recording'))} onDone={() => {}} />
+        </aside>
+      )}
       <aside>
         <h2>No handbook here yet?</h2>
         <p>Add a sample one to this space. It has six pages, and two of them leave out a step.</p>

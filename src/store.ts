@@ -73,3 +73,9 @@ export const getLatest = (accountId: string) => kvs.get(`latest:${accountId}`) a
 export interface CommentLink { runId: string; taskId: string; number: number }
 export const linkComment = (commentId: string, link: CommentLink) => kvs.set(`comment:${commentId}`, link, DAYS);
 export const getCommentLink = (commentId: string) => kvs.get(`comment:${commentId}`) as Promise<CommentLink | undefined>;
+
+/** A finished run the owner chose to keep for demos. It is a copy, so later changes to the run do not alter it. */
+export interface Recording { run: Run; attempts: StoredAttempt[]; keptAt: string }
+const recordingKey = (accountId: string) => `recording:${accountId}`;
+export const saveRecording = (accountId: string, recording: Recording) => kvs.set(recordingKey(accountId), recording);
+export const getRecording = (accountId: string) => kvs.get(recordingKey(accountId)) as Promise<Recording | undefined>;

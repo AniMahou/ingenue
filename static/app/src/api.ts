@@ -4,7 +4,7 @@ export type { Run, StoredAttempt };
 export interface Snapshot { run: Run; attempts: StoredAttempt[] }
 export interface Space { id: string; key: string; name: string }
 export interface PageOption { id: string; title: string; parentId?: string | null }
-export interface Home { spaces: Space[]; latest: string | null; defaults: { role: string; starter: string[] } }
+export interface Home { latest: string | null; snapshot: Snapshot | null; hasRecording: boolean; defaults: { role: string; starter: string[] } }
 
 type Reply = { ok: true; data: any } | { ok: false; error: string };
 

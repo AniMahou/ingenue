@@ -3,3 +3,4 @@ static/app/build/
 .env*
 *.log
 .DS_Store
+.claude/

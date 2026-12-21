@@ -5,7 +5,8 @@ import { toPage } from './core/page';
 import { SAMPLE_PAGES, SAMPLE_ROLE, SAMPLE_ROOT, SAMPLE_STARTER } from './core/sample';
 import { applyFix } from './core/writers';
 import {
-  MAX_ATTEMPTS, getAttempt, getCommentLink, getLatest, getRun, listAttempts, queuedAttempt, saveAttempt, saveRun, setLatest,
+  MAX_ATTEMPTS, getAttempt, getCommentLink, getLatest, getRecording, getRun, listAttempts, queuedAttempt, saveAttempt, saveRecording, saveRun,
+  setLatest,
 } from './store';
 import type { Run, StoredAttempt } from './store';
 import { enqueue } from './worker';
@@ -40,11 +41,37 @@ function underneath(pages: PageInfo[], rootId: string): string[] {
   return ids.slice(0, MAX_PAGES);
 }
 
-define('home', async (_payload, accountId) => ({
-  spaces: await listSpaces(),
-  latest: (await getLatest(accountId)) ?? null,
-  defaults: { role: SAMPLE_ROLE, starter: SAMPLE_STARTER },
-}));
+/** Everything the first screen needs in one call, so the app opens quickly. Spaces load later, only for a new run. */
+define('home', async (_payload, accountId) => {
+  const [latest, recording] = await Promise.all([getLatest(accountId), getRecording(accountId)]);
+  const run = latest ? await getRun(latest) : undefined;
+  const snapshot = run && run.owner === accountId ? { run, attempts: await listAttempts(run) } : null;
+  return {
+    latest: snapshot ? latest : null,
+    snapshot,
+    hasRecording: !!recording,
+    defaults: { role: SAMPLE_ROLE, starter: SAMPLE_STARTER },
+  };
+});
+
+define('spaces', async () => listSpaces());
+
+/** Keeps a copy of a finished run, so a demo never depends on a live run going the same way. */
+define('keep-recording', async ({ runId }, accountId) => {
+  const run = await ownRun(runId, accountId);
+  const attempts = await listAttempts(run);
+  if (attempts.some((a) => a.status === 'queued' || a.status === 'running' || a.fix?.status === 'drafting')) {
+    throw new Error('Wait until every newcomer has finished, then keep the run.');
+  }
+  await saveRecording(accountId, { run, attempts, keptAt: new Date().toISOString() });
+  return { kept: true };
+});
+
+define('recording', async (_payload, accountId) => {
+  const recording = await getRecording(accountId);
+  if (!recording) throw new Error('No run has been kept as a recording yet.');
+  return { run: recording.run, attempts: recording.attempts };
+});
 
 define('pages', async ({ spaceId }) => listPages(String(spaceId)));
 

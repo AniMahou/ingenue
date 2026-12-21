@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { call, openPage } from './api.ts';
 import type { Snapshot, StoredAttempt } from './api.ts';
 import { Trail, outcome } from './Trail.tsx';
@@ -8,17 +9,23 @@ interface Props {
   recorded?: boolean;
   onChanged: () => void;
   onNew: () => void;
+  /** Called after the owner keeps this run as the demo recording. */
+  onKept?: () => void;
+  /** Extra controls for a recording, shown beside the close button. */
+  controls?: ReactNode;
 }
 
 const busy = (a?: StoredAttempt) => a?.status === 'queued' || a?.status === 'running';
 
-export function RunView({ snapshot, recorded = false, onChanged, onNew }: Props) {
+export function RunView({ snapshot, recorded = false, onChanged, onNew, onKept, controls }: Props) {
   const { run, attempts } = snapshot;
   const byTask = run.tasks.map((task) => ({ task, tries: attempts.filter((a) => a.taskId === task.id) }));
   const first = byTask.filter(({ tries }) => tries[0]?.status === 'passed').length;
   const now = byTask.filter(({ tries }) => tries.at(-1)?.status === 'passed').length;
   const fixes = attempts.filter((a) => a.fix?.status === 'applied').length;
   const settled = byTask.length > 0 && byTask.every(({ tries }) => tries[0] && !busy(tries[0]));
+  const finished = settled && !attempts.some((a) => busy(a) || a.fix?.status === 'drafting');
+  const [kept, setKept] = useState(false);
 
   return (
     <main>
@@ -27,10 +34,13 @@ export function RunView({ snapshot, recorded = false, onChanged, onNew }: Props)
           <p className="crumb">{run.startTitle}</p>
           <h1>Can a new {run.role} do the job with only these pages?</h1>
         </div>
-        <button className="quiet" onClick={onNew}>{recorded ? 'Close recording' : 'New run'}</button>
+        <div className="buttons">
+          {controls}
+          <button className="quiet" onClick={onNew}>{recorded ? 'Close recording' : 'New run'}</button>
+        </div>
       </header>
 
-      {recorded && <p className="notice">This is a recording of a real run on the sample handbook. Nothing here is live.</p>}
+      {recorded && <p className="notice">This is a replay of a run that was kept earlier. Every search, step and answer is from that run. Nothing here is live.</p>}
       {run.status === 'planning' && <p className="working">Reading the starting page and choosing the first jobs…</p>}
       {run.status === 'error' && <p className="error" role="alert">{run.error}</p>}
 
@@ -58,6 +68,17 @@ export function RunView({ snapshot, recorded = false, onChanged, onNew }: Props)
           ))}
         </section>
       ))}
+
+      {!recorded && finished && (
+        <footer className="keep">
+          {kept ? <p className="hint" aria-live="polite">Kept. Open <b>New run</b> to find <b>Watch the recording</b>.</p> : (
+            <>
+              <p className="hint">Showing this to someone later? Keep a copy that you can replay without a live run.</p>
+              <Action label="Keep as the recording" run={() => call('keep-recording', { runId: run.id })} onDone={() => { setKept(true); onKept?.(); }} />
+            </>
+          )}
+        </footer>
+      )}
     </main>
   );
 }

@@ -123,3 +123,13 @@ aside { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Opening and keeping */
+.opening { display: grid; gap: 12px; }
+.ghost { border-radius: 6px; background: var(--raised); animation: pulse 1.2s ease-in-out infinite alternate; }
+.ghost.title { height: 30px; width: 70%; }
+.ghost.line { height: 84px; }
+.ghost.short { height: 84px; width: 85%; }
+@keyframes pulse { from { opacity: 0.55; } to { opacity: 1; } }
+.keep { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); display: grid; gap: 8px; justify-items: start; }
+.buttons { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
