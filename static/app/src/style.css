@@ -14,6 +14,9 @@
   --brick-soft: var(--ds-background-accent-orange-subtlest, #fff5db);
   --stone: var(--ds-background-accent-gray-subtler, #b7b9be);
   --danger: var(--ds-text-danger, #ae2e24);
+  /* Text needs text tokens: the accent backgrounds above turn dark in the dark theme. */
+  --grass-text: var(--ds-text-success, #216e4e);
+  --brick-text: var(--ds-text-warning, #9e4c00);
   font-family: var(--ds-font-family-body, ui-sans-serif, -apple-system, 'Segoe UI', system-ui, sans-serif);
   font-size: 14px;
   line-height: 1.45;
@@ -47,7 +50,7 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .score dt { color: var(--muted); }
 .score dd { margin: 0; font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .score dd span { font-size: 14px; font-weight: 400; color: var(--muted); }
-.score .good dd { color: var(--grass); }
+.score .good dd { color: var(--grass-text); }
 .task { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
 .done-when { color: var(--muted); }
 .try { display: grid; grid-template-columns: 170px minmax(0, 1fr); column-gap: 16px; margin-top: 16px; }
@@ -55,8 +58,8 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .who span { display: block; color: var(--muted); font-size: 13px; }
 .outcome, .blocked, .diary, .try > .error, .try > .action { grid-column: 2; }
 .outcome { font-weight: 550; margin-top: 6px; min-height: 20px; overflow-wrap: anywhere; }
-.passed .outcome { color: var(--grass); }
-.wall > .outcome { color: var(--brick); }
+.passed .outcome { color: var(--grass-text); }
+.wall > .outcome { color: var(--brick-text); }
 
 /* The trail */
 .trail { overflow-x: auto; overflow-y: hidden; }
@@ -98,7 +101,7 @@ svg.wall { display: block; }
 .diary ol { margin: 8px 0 0; padding-left: 20px; max-width: 680px; }
 .diary li { margin-bottom: 6px; overflow-wrap: anywhere; }
 .diary .search, .diary .read, .diary .blocked-event { color: var(--muted); }
-.diary li.blocked { background: none; padding: 0; margin-top: 0; color: var(--brick); }
+.diary li.blocked { background: none; padding: 0; margin-top: 0; color: var(--brick-text); }
 .diary q { display: block; color: var(--muted); }
 
 /* Forms */
@@ -119,6 +122,8 @@ aside { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); 
   .outcome, .blocked, .diary, .try > .error, .try > .action { grid-column: 1; }
   .who { padding-bottom: 0; }
   .pair { grid-template-columns: 1fr; }
+  .top { flex-direction: column; gap: 12px; }
+  .buttons { justify-content: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
