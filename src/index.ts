@@ -70,9 +70,9 @@ define('sample', async ({ spaceId }) => {
   return { rootId };
 });
 
-define('start', async ({ spaceId, startPageId, role, starter, askInComments }, accountId) => {
-  const pages = await listPages(String(spaceId));
-  const start = pages.find((p) => p.id === String(startPageId));
+async function startRun(accountId: string, spaceId: string, startPageId: string, role?: unknown, starter?: unknown, askInComments?: unknown) {
+  const pages = await listPages(spaceId);
+  const start = pages.find((p) => p.id === startPageId);
   if (!start) throw new Error('Pick a starting page.');
   const run: Run = {
     id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
@@ -81,7 +81,7 @@ define('start', async ({ spaceId, startPageId, role, starter, askInComments }, a
     startTitle: start.title,
     pageIds: underneath(pages, start.id),
     role: String(role || SAMPLE_ROLE).slice(0, 80),
-    starter: (Array.isArray(starter) ? starter : []).map((s: unknown) => String(s).trim().slice(0, 200)).filter(Boolean).slice(0, 12),
+    starter: (Array.isArray(starter) ? starter : SAMPLE_STARTER).map((s: unknown) => String(s).trim().slice(0, 200)).filter(Boolean).slice(0, 12),
     askInComments: askInComments !== false,
     status: 'planning',
     tasks: [],
@@ -90,8 +90,11 @@ define('start', async ({ spaceId, startPageId, role, starter, askInComments }, a
   await saveRun(run);
   await setLatest(accountId, run.id);
   await enqueue([{ kind: 'plan', runId: run.id }]);
-  return { runId: run.id };
-});
+  return run;
+}
+
+define('start', async ({ spaceId, startPageId, role, starter, askInComments }, accountId) =>
+  ({ runId: (await startRun(accountId, String(spaceId), String(startPageId), role, Array.isArray(starter) ? starter : [], askInComments)).id }));
 
 define('run', async ({ runId }, accountId) => {
   const run = await ownRun(runId, accountId);
@@ -128,9 +131,12 @@ async function sendNext(record: StoredAttempt) {
 /** Publishes the approved sentence as the person who approved it, then sends someone new. */
 define('approve', async ({ runId, taskId, number, text }, accountId) => {
   const run = await ownRun(runId, accountId);
-  const record = await find(run.id, taskId, number);
+  await approve(await find(run.id, taskId, number), text);
+});
+
+async function approve(record: StoredAttempt, text?: unknown) {
   if (!record.wall || record.fix?.status !== 'draft') throw new Error('There is no draft to approve.');
-  const fix = String(text ?? record.fix.text).trim().slice(0, 1000);
+  const fix = String(text || record.fix.text).trim().slice(0, 1000);
   if (!fix) throw new Error('The fix is empty.');
   try {
     const raw = await getRawPage('user', record.wall.pageId);
@@ -143,7 +149,8 @@ define('approve', async ({ runId, taskId, number, text }, accountId) => {
   }
   await saveAttempt({ ...record, fix: { ...record.fix, text: fix, status: 'applied' } });
   await sendNext(record);
-});
+  return fix;
+}
 
 /** For when a person edited the page by hand, or a run failed. */
 define('retry', async ({ runId, taskId, number }, accountId) => {
@@ -165,27 +172,101 @@ export async function onComment(event: any) {
   if (record?.status === 'wall' && !record.fix) await answer(record, reply.text.trim());
 }
 
-/** Rovo and MCP: what blocked the newcomer in this person's latest run. */
-export async function latestResults(_payload: unknown, context: any) {
-  const accountId = String(context?.accountId ?? context?.principal?.accountId ?? '');
+// ---------------------------------------------------------------- Rovo and MCP actions
+// Inputs come from a language model, so they are only hints. Who the caller is comes from the context.
+
+const caller = (context: any) => String(context?.accountId ?? context?.principal?.accountId ?? '');
+const say = (message: string) => ({ message });
+
+async function latestRun(accountId: string) {
   const runId = accountId && (await getLatest(accountId));
   const run = runId ? await getRun(runId) : undefined;
-  if (!run || run.owner !== accountId) return { message: 'No First Day run yet. Open Apps > First Day in Confluence to send a newcomer.' };
+  return run && run.owner === accountId ? run : undefined;
+}
+
+/** The newest attempt of the task whose title best matches what the person said. */
+async function attemptFor(run: Run, said: unknown) {
+  const attempts = await listAttempts(run);
+  const words = String(said ?? '').toLowerCase().split(/\W+/).filter((w) => w.length > 2);
+  const score = (title: string) => words.filter((w) => title.toLowerCase().includes(w)).length;
+  const tried = run.tasks
+    .map((task) => ({ task, last: attempts.filter((a) => a.taskId === task.id).at(-1) }))
+    .filter((t): t is { task: typeof t.task; last: StoredAttempt } => Boolean(t.last));
+  if (!tried.length) return undefined;
+  const best = tried.reduce((a, b) => (score(b.task.title) > score(a.task.title) ? b : a));
+  if (score(best.task.title) > 0) return best;
+  // Nothing named: fine if exactly one task is waiting on a person.
+  const waiting = tried.filter((t) => t.last.status === 'wall');
+  return waiting.length === 1 ? waiting[0] : undefined;
+}
+
+/** Rovo and MCP: what blocked the newcomer in this person's latest run. */
+export async function latestResults(_payload: unknown, context: any) {
+  const run = await latestRun(caller(context));
+  if (!run) return say('No First Day run yet. Ask me to send a newcomer through a page, or open Apps > First Day in Confluence.');
   const attempts = await listAttempts(run);
   return {
     startPage: run.startTitle,
     role: run.role,
+    status: run.status,
     tasks: run.tasks.map((task) => {
       const mine = attempts.filter((a) => a.taskId === task.id);
       const last = mine.at(-1);
+      const pending = last?.fix && last.fix.status !== 'applied' ? last.fix : undefined;
       return {
         task: task.title,
         result: last?.status ?? 'waiting',
         newcomersSent: mine.length,
         stepsCompleted: last?.steps.length ?? 0,
         ...(last?.wall ? { stuckOnPage: last.wall.pageTitle, stuckAtLine: last.wall.quote, missing: last.wall.missing, openQuestion: last.wall.question } : {}),
+        ...(pending ? { teammateAnswer: pending.answer, draftFix: pending.text || undefined, draftStatus: pending.status } : {}),
         fixesPublished: mine.filter((a) => a.fix?.status === 'applied').map((a) => ({ page: a.wall?.pageTitle, added: a.fix?.text })),
       };
     }),
   };
+}
+
+/** Rovo: send a newcomer through a page and everything under it. */
+export async function sendNewcomer(payload: any, context: any) {
+  const accountId = caller(context);
+  if (!accountId) return say('I could not tell who you are, so I did not start anything.');
+  const here = payload?.context?.confluence;
+  const wanted = String(payload?.startPage ?? '').trim().toLowerCase();
+  let spaceId = here?.spaceId ? String(here.spaceId) : '';
+  let pageId = !wanted && here?.contentId ? String(here.contentId) : '';
+  if (!pageId && wanted) {
+    const spaces = spaceId ? [{ id: spaceId }] : await listSpaces();
+    for (const space of spaces.slice(0, 40)) {
+      const pages = await listPages(String(space.id));
+      const match = pages.find((p) => p.title.toLowerCase() === wanted) ?? pages.find((p) => p.title.toLowerCase().includes(wanted));
+      if (match) { spaceId = String(space.id); pageId = match.id; break; }
+    }
+  }
+  if (!pageId || !spaceId) return say('I could not find that page. Tell me its exact title, or open the page and ask me again.');
+  const run = await startRun(accountId, spaceId, pageId, payload?.role);
+  return say(`A newcomer is now working through "${run.startTitle}" and the pages under it. It takes a minute or two. Ask me where they got stuck, or open Apps > First Day to watch.`);
+}
+
+/** Rovo: answer the newcomer's question. The editor then drafts the missing line. */
+export async function answerQuestion(payload: any, context: any) {
+  const run = await latestRun(caller(context));
+  if (!run) return say('There is no run to answer.');
+  const found = await attemptFor(run, payload?.task);
+  if (!found?.last.wall) return say('I could not tell which question you are answering. Name the task.');
+  const text = String(payload?.answer ?? '').trim();
+  if (!text) return say('What is the answer?');
+  await answer(found.last, text);
+  return say(`Thanks. I am turning your answer into a line for "${found.last.wall.pageTitle}". Ask me for the draft in a few seconds, then approve it.`);
+}
+
+/** Rovo: publish the drafted line and send a newcomer who has never seen the question. */
+export async function approveFix(payload: any, context: any) {
+  const run = await latestRun(caller(context));
+  if (!run) return say('There is no run with a fix to approve.');
+  const found = await attemptFor(run, payload?.task);
+  const fix = found?.last.fix;
+  if (!found || !fix) return say('There is no drafted fix for that task yet.');
+  if (fix.status === 'drafting') return say('The fix is still being written. Ask again in a few seconds.');
+  const added = await approve(found.last, payload?.text);
+  return say(`Added to "${found.last.wall?.pageTitle}": "${added}". A newcomer who never saw the question is trying the task again now.`);
 }

@@ -9,20 +9,33 @@ modules:
   rovo:agent:
     - key: first-day-agent
       name: First Day
-      description: Tells you where a new person would get stuck in your team's pages.
+      description: Sends an AI newcomer through your pages, shows where they got stuck, and fixes the page.
       prompt: |
-        You help a team lead understand the results of First Day, an app that sends an AI newcomer
-        to follow the team's Confluence pages and records where the pages leave them stuck.
-        Always call get-latest-results before you answer. Use only what it returns.
-        For each blocked task, name the page, quote the line and give the open question.
-        Never guess the missing information. Only a teammate can supply it.
-        If there is no run yet, tell the person to open Apps, then First Day, in Confluence.
+        You run First Day for a team lead. First Day sends an AI newcomer who knows nothing except
+        the team's Confluence pages to try the first jobs of a new hire. The newcomer must quote a page
+        for every step. Where the pages run out it stops and asks one question. A teammate answers, an
+        editor turns the answer into a missing line, the person approves it, and a newcomer who never saw
+        the question tries again to prove the fix.
+
+        Use the actions. Never invent results, steps, answers or fixes.
+        - To start: call send-newcomer with the page title the person names, or with no title when they
+          are on the page they mean. Then tell them it takes a minute or two.
+        - For results: call get-latest-results. For each task, say whether a newcomer finished it. For
+          each blocked task, name the page, quote the line in quotation marks and give the open question.
+        - When the person answers a question: call answer-question with the task and their answer, in
+          their own words. Never write the answer for them.
+        - Then call get-latest-results to show the drafted line, word for word, and ask whether to add it.
+        - Only after the person clearly says yes: call approve-fix. It edits the page.
+        If there is no run yet, offer to start one.
       conversationStarters:
+        - Send a newcomer through our onboarding pages
         - Where did the newcomer get stuck?
-        - What did we fix on our pages?
         - Which questions still need an answer?
       actions:
+        - send-newcomer
         - get-latest-results
+        - answer-question
+        - approve-fix
   action:
     - key: get-latest-results
       name: Get latest First Day results
@@ -30,12 +43,76 @@ modules:
       actionVerb: GET
       description: |
         Returns the current user's latest First Day run: each task, whether a newcomer could finish it,
-        the page and line where they got stuck, the open question, and the fixes published so far.
+        the page and line where they got stuck, the open question, any answer and drafted fix waiting
+        for approval, and the fixes published so far.
+      inputs:
+        task:
+          title: Task
+          type: string
+          required: false
+          description: Optional. The task the person is asking about.
+    - key: send-newcomer
+      name: Send a First Day newcomer
+      function: send-newcomer-fn
+      actionVerb: TRIGGER
+      description: |
+        Starts a First Day run. An AI newcomer tries the first jobs of a new hire using only the given
+        Confluence page and the pages under it, and stops where the pages leave them stuck.
+      inputs:
+        startPage:
+          title: Starting page
+          type: string
+          required: false
+          description: Title of the Confluence page to start from. Leave empty to use the page the person is viewing.
+        role:
+          title: Role
+          type: string
+          required: false
+          description: Who is starting, for example backend developer.
+    - key: answer-question
+      name: Answer a First Day question
+      function: answer-question-fn
+      actionVerb: UPDATE
+      description: |
+        Gives a teammate's answer to the question a First Day newcomer asked when the pages ran out.
+        First Day then drafts the missing line for the page. Nothing is published yet.
+      inputs:
+        task:
+          title: Task
+          type: string
+          required: true
+          description: The task whose question is being answered, in the person's words.
+        answer:
+          title: Answer
+          type: string
+          required: true
+          description: The person's answer, in their own words.
+    - key: approve-fix
+      name: Approve a First Day fix
+      function: approve-fix-fn
+      actionVerb: UPDATE
+      description: |
+        Adds the drafted line to the Confluence page, as the person, and sends a newcomer who never saw
+        the question to try the task again. Only call after the person has seen the draft and said yes.
+      inputs:
+        task:
+          title: Task
+          type: string
+          required: true
+          description: The task whose fix is approved.
+        text:
+          title: Edited line
+          type: string
+          required: false
+          description: Only if the person changed the drafted line. Their exact wording.
   rovo:mcp:
     - key: first-day-mcp
       name: First Day
       tools:
         - get-latest-results
+        - send-newcomer
+        - answer-question
+        - approve-fix
   llm:
     - key: main-llm
       model:
@@ -56,6 +133,12 @@ modules:
       handler: index.onComment
     - key: latest-results
       handler: index.latestResults
+    - key: send-newcomer-fn
+      handler: index.sendNewcomer
+    - key: answer-question-fn
+      handler: index.answerQuestion
+    - key: approve-fix-fn
+      handler: index.approveFix
     - key: worker
       handler: worker.handler
       timeoutSeconds: 600

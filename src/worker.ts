@@ -15,7 +15,8 @@ export type Job =
 const queue = new Queue({ key: 'newcomers' });
 export const enqueue = (jobs: Job[]) => queue.push(jobs.map((body) => ({ body })));
 
-const MODEL = 'claude-haiku-5-5';
+/** Haiku 4.5 has a free monthly allowance on Forge; Haiku 5.5 has none. */
+const MODEL = process.env.FIRST_DAY_MODEL || 'claude-haiku-4-5-20251001';
 
 const chat: Chat = async (request) => {
   for (let attempt = 0; ; attempt++) {
