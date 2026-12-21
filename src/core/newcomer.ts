@@ -188,6 +188,11 @@ export async function attemptTask(options: NewcomerOptions): Promise<Attempt> {
         if (searches.length < 3) {
           return { result: await block(missing, 'Search for the missing thing with different words before you give up.') };
         }
+        // A real newcomer reaches a gap by doing the steps before it, in order.
+        const before = uncovered(page).filter((b) => page.blocks.indexOf(b) < page.blocks.indexOf(found));
+        if (before.length) {
+          return { result: await block(missing, `First carry out the instructions before it, starting with: "${before[0].text}"`) };
+        }
         attempt.wall = {
           missing, pageId: page.id, pageTitle: page.title, quote: found.text,
           question: String(args.question ?? ''), searches: searches.slice(1),

@@ -93,7 +93,13 @@ describe('newcomer rules, whatever the model says', () => {
   it('must search before it reports a wall', async () => {
     const wall: [string, any] = ['hit_wall', { missing: 'an account', page_id: 'database', quote: 'Log in with your database account.', question: 'Who creates it?' }];
     expect((await run([...open, wall])).status).toBe('gave_up');
-    const a = await run([...open, ['search_pages', { query: 'database account' }], ['search_pages', { query: 'request access' }], wall]);
+    const searched: [string, any][] = [['search_pages', { query: 'database account' }], ['search_pages', { query: 'request access' }]];
+    const target = database.blocks.findIndex((b) => b.text === 'Log in with your database account.');
+    const earlier = database.blocks.filter((b, i) => b.instruction && i < target).map((b) => step(b.text));
+    // Skipping the steps before the gap is refused.
+    expect(earlier.length).toBeGreaterThan(0);
+    expect((await run([...open, ...searched, wall])).status).toBe('gave_up');
+    const a = await run([...open, ...earlier, ...searched, wall]);
     expect(a.status).toBe('wall');
     expect(a.wall?.searches).toEqual(['database account', 'request access']);
   });
