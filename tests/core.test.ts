@@ -154,3 +154,13 @@ describe('a newcomer who keeps searching', () => {
     expect(attempt.status).not.toBe('passed');
   });
 });
+
+describe('choices the newcomer can make', () => {
+  it('are not accepted as walls', async () => {
+    const { OWN_CHOICE: re } = await import('../src/core/newcomer');
+    expect(re.test('What specific change should I make to the orders repository as my first task?')).toBe(true);
+    expect(re.test('What branch name should I use?')).toBe(true);
+    expect(re.test('How do I access the deploy key and use it to start the release to staging?')).toBe(false);
+    expect(re.test('Where do I find the database account credentials?')).toBe(false);
+  });
+});

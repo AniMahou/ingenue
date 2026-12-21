@@ -9,6 +9,9 @@ const tool = (name: string, description: string, properties: Record<string, unkn
   function: { name, description, parameters: { type: 'object', properties, required: Object.keys(properties) } },
 });
 
+/** A question about something the newcomer may decide alone. */
+export const OWN_CHOICE = /\bwhat\b[^?]*\b(change|branch name|commit message|example|description)\b[^?]*\b(make|use|write|try|pick|choose|name)\b/i;
+
 export const NEWCOMER_TOOLS: Tool[] = [
   tool('search_pages', 'Search the team pages. Returns titles and a snippet.', { query: text('A few keywords') }),
   tool('read_page', 'Open a page and read all of it.', { page_id: text('Page id from a search result') }),
@@ -184,6 +187,10 @@ export async function attemptTask(options: NewcomerOptions): Promise<Attempt> {
         const found = page && findQuote(page, String(args.quote ?? ''));
         if (!page || !found) {
           return { result: await block(missing, 'Quote the exact instruction you cannot carry out, from a page you have read.') };
+        }
+        // Choices that are the newcomer's own are not gaps in the pages.
+        if (OWN_CHOICE.test(`${missing} ${args.question ?? ''}`)) {
+          return { result: await block(missing, 'That is your own choice, not a gap in the pages. Decide it yourself and carry on.') };
         }
         if (searches.length < 3) {
           return { result: await block(missing, 'Search for the missing thing with different words before you give up.') };

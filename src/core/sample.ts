@@ -40,7 +40,7 @@ export const SAMPLE_PAGES: SamplePage[] = [
   {
     key: 'release', title: 'Release a change to staging',
     body: p('Staging is our practice copy of the live app. Releasing there is safe, so do it often.') +
-      ol('Create a branch in the <code>brightloaf/orders</code> repository and make your change.', 'Open a pull request.',
+      ol('Create a branch in the <code>brightloaf/orders</code> repository and make your change. For a first release, any small change will do, such as fixing a typo in the README.', 'Open a pull request.',
         'Ask someone in the <code>#orders-reviews</code> channel to review it. Anyone on the team can approve.',
         'Merge the pull request.',
         'Start the release with the deploy key.',
