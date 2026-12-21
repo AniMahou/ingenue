@@ -124,3 +124,27 @@ describe('fixes', () => {
     expect(await draftFix(chat, database, wall, 'Ask in #data-access.')).toBe('Ask in #data-access.');
   });
 });
+
+describe('a newcomer who keeps searching', () => {
+  it('is told to decide, then refused more searches', async () => {
+    const { attemptTask } = await import('../src/core/newcomer');
+    const { SAMPLE_PAGES } = await import('../src/core/sample');
+    const { toPage } = await import('../src/core/page');
+    const pages = SAMPLE_PAGES.map((p, i) => toPage(String(i + 1), p.title, p.body));
+    const results: string[] = [];
+    let n = 0;
+    const chat = async (request: any) => {
+      const last = request.messages.at(-1);
+      if (last?.role === 'tool') results.push(String(last.content));
+      const names = request.tools.map((t: any) => t.function.name);
+      const call = names.includes('search_pages')
+        ? { id: `c${n}`, type: 'function', function: { name: 'search_pages', arguments: { query: `deploy key ${n++}` } } }
+        : { id: `c${n++}`, type: 'function', function: { name: 'finish_task', arguments: {} } };
+      return { choices: [{ message: { role: 'assistant', content: '', tool_calls: [call] } }], usage: {} } as any;
+    };
+    const attempt = await attemptTask({ chat, pages, task: { id: 't', title: 'Release', doneWhen: 'released' }, role: 'dev', starter: [], emit: async () => {} } as any);
+    expect(results.some((r) => r.includes('More searching will not help'))).toBe(true);
+    expect(results.some((r) => r.startsWith('Search refused'))).toBe(true);
+    expect(attempt.status).not.toBe('passed');
+  });
+});

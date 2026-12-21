@@ -84,6 +84,8 @@ export async function attemptTask(options: NewcomerOptions): Promise<Attempt> {
   const attempt: Attempt = { status: 'gave_up', steps: [], events: [], usage: { input: 0, output: 0, calls: 0 } };
   const read = new Map<string, Page>();
   const searches: string[] = [];
+  /** Searches since the last accepted step. A newcomer who keeps searching must decide. */
+  let idle = 0;
 
   const emit = async (event: RunEvent) => {
     attempt.events.push(event);
@@ -153,13 +155,14 @@ export async function attemptTask(options: NewcomerOptions): Promise<Attempt> {
     switch (call.function.name) {
       case 'search_pages': {
         const query = String(args.query ?? '').trim();
+        if (++idle > 10) return { result: 'Search refused: you have searched enough. Take the next step from a page, or call hit_wall.' };
         const hits = search(pages, query);
         if (query && !searches.some((s) => normalize(s) === normalize(query))) searches.push(query);
         await emit({ type: 'search', query, hits: hits.map((h) => h.page.title) });
         return {
-          result: hits.length
+          result: (hits.length
             ? hits.map((h) => `[page_id ${h.page.id}] ${h.page.title} - ${h.snippet}`).join('\n')
-            : 'No pages found.',
+            : 'No pages found.') + (idle >= 6 ? `\n\nYou have searched ${idle} times since your last step. More searching will not help. Take the next step, or call hit_wall now.` : ''),
         };
       }
       case 'read_page': {
@@ -169,8 +172,12 @@ export async function attemptTask(options: NewcomerOptions): Promise<Attempt> {
         await emit({ type: 'read', pageId: page.id, title: page.title });
         return { result: renderPage(page) };
       }
-      case 'take_step':
-        return { result: await takeStep(args) };
+      case 'take_step': {
+        const before = attempt.steps.length;
+        const result = await takeStep(args);
+        if (attempt.steps.length > before) idle = 0;
+        return { result };
+      }
       case 'hit_wall': {
         const page = read.get(String(args.page_id));
         const missing = String(args.missing ?? '');
@@ -203,7 +210,9 @@ export async function attemptTask(options: NewcomerOptions): Promise<Attempt> {
   }
 
   for (let turn = 0; turn < maxTurns; turn++) {
-    const response = await chat({ messages, tools: NEWCOMER_TOOLS, tool_choice: 'required', max_completion_tokens: 1500 });
+    // Near the end, only deciding is allowed: step, wall or finish.
+    const tools = turn >= maxTurns - 3 ? NEWCOMER_TOOLS.filter((t) => !['search_pages', 'read_page'].includes(t.function.name)) : NEWCOMER_TOOLS;
+    const response = await chat({ messages, tools, tool_choice: 'required', max_completion_tokens: 1500 });
     attempt.usage.calls++;
     attempt.usage.input += response.usage?.input_tokens ?? 0;
     attempt.usage.output += response.usage?.output_tokens ?? 0;
