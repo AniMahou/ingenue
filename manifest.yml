@@ -1,0 +1,87 @@
+modules:
+  confluence:globalPage:
+    - key: first-day
+      resource: main
+      resolver:
+        function: resolver
+      title: First Day
+      route: first-day
+  rovo:agent:
+    - key: first-day-agent
+      name: First Day
+      description: Tells you where a new person would get stuck in your team's pages.
+      prompt: |
+        You help a team lead understand the results of First Day, an app that sends an AI newcomer
+        to follow the team's Confluence pages and records where the pages leave them stuck.
+        Always call get-latest-results before you answer. Use only what it returns.
+        For each blocked task, name the page, quote the line and give the open question.
+        Never guess the missing information. Only a teammate can supply it.
+        If there is no run yet, tell the person to open Apps, then First Day, in Confluence.
+      conversationStarters:
+        - Where did the newcomer get stuck?
+        - What did we fix on our pages?
+        - Which questions still need an answer?
+      actions:
+        - get-latest-results
+  action:
+    - key: get-latest-results
+      name: Get latest First Day results
+      function: latest-results
+      actionVerb: GET
+      description: |
+        Returns the current user's latest First Day run: each task, whether a newcomer could finish it,
+        the page and line where they got stuck, the open question, and the fixes published so far.
+  rovo:mcp:
+    - key: first-day-mcp
+      name: First Day
+      tools:
+        - get-latest-results
+  llm:
+    - key: main-llm
+      model:
+        - claude
+  trigger:
+    - key: comment-reply
+      function: on-comment
+      events:
+        - avi:confluence:created:comment
+  consumer:
+    - key: newcomer-consumer
+      queue: newcomers
+      function: worker
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: on-comment
+      handler: index.onComment
+    - key: latest-results
+      handler: index.latestResults
+    - key: worker
+      handler: worker.handler
+      timeoutSeconds: 600
+resources:
+  - key: main
+    path: static/app/build
+permissions:
+  scopes:
+    - read:space:confluence
+    - read:page:confluence
+    - write:page:confluence
+    - read:comment:confluence
+    - write:comment:confluence
+    - read:confluence-content.summary
+    - storage:app
+  content:
+    styles:
+      - unsafe-inline
+app:
+  id: ari:cloud:ecosystem::app/REGISTER-ME
+  runtime:
+    name: nodejs24.x
+  rovo:
+    tag: docs
+    description: Shows where a new person would get stuck in your team's Confluence pages.
+    keywords:
+      - onboarding
+      - docs
+      - runbook
