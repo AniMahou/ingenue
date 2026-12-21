@@ -75,7 +75,7 @@ permissions:
     styles:
       - unsafe-inline
 app:
-  id: ari:cloud:ecosystem::app/REGISTER-ME
+  id: ari:cloud:ecosystem::app/7a1b6599-7319-460d-b1aa-6129df4ad5c9
   runtime:
     name: nodejs24.x
   rovo:

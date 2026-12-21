@@ -1,4 +1,4 @@
-import type { Block, Page } from './types.ts';
+import type { Block, Page } from './types';
 
 const ENTITIES: Record<string, string> = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘',

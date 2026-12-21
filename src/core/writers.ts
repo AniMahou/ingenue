@@ -1,6 +1,6 @@
-import { escapeHtml, renderPage } from './page.ts';
-import { findQuote, inventedSpecifics } from './quotes.ts';
-import type { Chat, Page, Task, Tool, Usage, Wall } from './types.ts';
+import { escapeHtml, renderPage } from './page';
+import { findQuote, inventedSpecifics } from './quotes';
+import type { Chat, Page, Task, Tool, Usage, Wall } from './types';
 
 async function ask(chat: Chat, prompt: string, tool: Tool, usage?: Usage): Promise<any> {
   const response = await chat({

@@ -1,7 +1,7 @@
 import api, { route } from '@forge/api';
 import type { Route } from '@forge/api';
-import { escapeHtml, toPage } from './core/page.ts';
-import type { Page } from './core/types.ts';
+import { escapeHtml, toPage } from './core/page';
+import type { Page } from './core/types';
 
 /** `user` acts with the rights of whoever is clicking. `app` is only for background work. */
 export type Actor = 'user' | 'app';

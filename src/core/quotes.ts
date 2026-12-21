@@ -1,4 +1,4 @@
-import type { Block, Page } from './types.ts';
+import type { Block, Page } from './types';
 
 /** Ignores only typography: case, spacing, curly quotes, dashes and backticks. Words must match exactly. */
 export function normalize(text: string): string {

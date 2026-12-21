@@ -1,4 +1,4 @@
-import type { Page } from './types.ts';
+import type { Page } from './types';
 
 const STOP = new Set('a an and are as at be by do for from how i in is it me my of on or our the this to up use we what when where which who with you your'.split(' '));
 

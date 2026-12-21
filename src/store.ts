@@ -1,5 +1,5 @@
 import { kvs } from '@forge/kvs';
-import type { Attempt, Task } from './core/types.ts';
+import type { Attempt, Task } from './core/types';
 
 export interface Run {
   id: string;

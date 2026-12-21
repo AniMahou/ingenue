@@ -1,7 +1,7 @@
-import { findQuote, inventedSpecifics, normalize } from './quotes.ts';
-import { renderPage } from './page.ts';
-import { search } from './search.ts';
-import type { Attempt, Chat, Message, Page, RunEvent, Step, Task, Tool, ToolCall } from './types.ts';
+import { findQuote, inventedSpecifics, normalize } from './quotes';
+import { renderPage } from './page';
+import { search } from './search';
+import type { Attempt, Chat, Message, Page, RunEvent, Step, Task, Tool, ToolCall } from './types';
 
 const text = (description: string) => ({ type: 'string', description });
 const tool = (name: string, description: string, properties: Record<string, unknown>): Tool => ({

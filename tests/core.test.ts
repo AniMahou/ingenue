@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { parseStorage, renderPage, toPage } from '../src/core/page.ts';
-import { findQuote, inventedSpecifics } from '../src/core/quotes.ts';
-import { search } from '../src/core/search.ts';
-import { attemptTask } from '../src/core/newcomer.ts';
-import { applyFix, draftFix } from '../src/core/writers.ts';
-import { SAMPLE_PAGES, SAMPLE_STARTER } from '../src/core/sample.ts';
-import type { Chat, Page } from '../src/core/types.ts';
+import { parseStorage, renderPage, toPage } from '../src/core/page';
+import { findQuote, inventedSpecifics } from '../src/core/quotes';
+import { search } from '../src/core/search';
+import { attemptTask } from '../src/core/newcomer';
+import { applyFix, draftFix } from '../src/core/writers';
+import { SAMPLE_PAGES, SAMPLE_STARTER } from '../src/core/sample';
+import type { Chat, Page } from '../src/core/types';
 
 const pages: Page[] = SAMPLE_PAGES.map((s) => toPage(s.key, s.title, s.body));
 const database = pages.find((p) => p.id === 'database')!;

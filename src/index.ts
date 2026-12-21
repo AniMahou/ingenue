@@ -1,14 +1,14 @@
 import Resolver from '@forge/resolver';
-import { ConfluenceError, createPage, getRawPage, getReply, listPages, listSpaces, updatePage } from './confluence.ts';
-import type { PageInfo } from './confluence.ts';
-import { toPage } from './core/page.ts';
-import { SAMPLE_PAGES, SAMPLE_ROLE, SAMPLE_ROOT, SAMPLE_STARTER } from './core/sample.ts';
-import { applyFix } from './core/writers.ts';
+import { ConfluenceError, createPage, getRawPage, getReply, listPages, listSpaces, updatePage } from './confluence';
+import type { PageInfo } from './confluence';
+import { toPage } from './core/page';
+import { SAMPLE_PAGES, SAMPLE_ROLE, SAMPLE_ROOT, SAMPLE_STARTER } from './core/sample';
+import { applyFix } from './core/writers';
 import {
   MAX_ATTEMPTS, getAttempt, getCommentLink, getLatest, getRun, listAttempts, queuedAttempt, saveAttempt, saveRun, setLatest,
-} from './store.ts';
-import type { Run, StoredAttempt } from './store.ts';
-import { enqueue } from './worker.ts';
+} from './store';
+import type { Run, StoredAttempt } from './store';
+import { enqueue } from './worker';
 
 const MAX_PAGES = 60;
 const resolver = new Resolver();

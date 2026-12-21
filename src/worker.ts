@@ -1,11 +1,11 @@
 import { chat as forgeChat } from '@forge/llm';
 import { Queue } from '@forge/events';
 import type { AsyncEvent } from '@forge/events';
-import { attemptTask } from './core/newcomer.ts';
-import { draftFix, planTasks } from './core/writers.ts';
-import { loadPages, postQuestion } from './confluence.ts';
-import { getAttempt, getRun, linkComment, queuedAttempt, saveAttempt, saveRun } from './store.ts';
-import type { Chat } from './core/types.ts';
+import { attemptTask } from './core/newcomer';
+import { draftFix, planTasks } from './core/writers';
+import { loadPages, postQuestion } from './confluence';
+import { getAttempt, getRun, linkComment, queuedAttempt, saveAttempt, saveRun } from './store';
+import type { Chat } from './core/types';
 
 export type Job =
   | { kind: 'plan'; runId: string }
