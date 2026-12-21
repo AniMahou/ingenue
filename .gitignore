@@ -4,3 +4,4 @@ static/app/build/
 *.log
 .DS_Store
 .claude/
+submission/
