@@ -59,7 +59,7 @@ export interface Attempt {
   note?: string;
 }
 
-/** The subset of the Forge LLM contract that First Day uses. */
+/** The subset of the Forge LLM contract that Ingénue uses. */
 export interface ToolCall {
   id: string;
   type: 'function';

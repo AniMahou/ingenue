@@ -1,9 +1,9 @@
 {
-  "name": "first-day",
+  "name": "ingenue",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "First Day: an AI newcomer tries to do the job using only your Confluence pages, and shows where a real person would get stuck.",
+  "description": "Ingénue: an AI newcomer tries to do the job using only your Confluence pages, and shows where a real person would get stuck.",
   "license": "MIT",
   "scripts": {
     "test": "vitest run",

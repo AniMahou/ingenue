@@ -75,7 +75,7 @@ export const createPage = (spaceId: string, title: string, storage: string, pare
 
 /** Asks on the exact line if Confluence can anchor it there, otherwise at the foot of the page. */
 export async function postQuestion(pageId: string, line: string, question: string): Promise<string> {
-  const value = `<p><strong>First Day got stuck here.</strong> ${escapeHtml(question)}</p><p>Reply to this comment and a new newcomer will try again.</p>`;
+  const value = `<p><strong>Ingénue got stuck here.</strong> ${escapeHtml(question)}</p><p>Reply to this comment and a new newcomer will try again.</p>`;
   const body = { representation: 'storage', value };
   try {
     const comment = await call<{ id: string }>('app', route`/wiki/api/v2/inline-comments`, 'POST', {

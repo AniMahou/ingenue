@@ -1,17 +1,17 @@
 modules:
   confluence:globalPage:
-    - key: first-day
+    - key: ingenue
       resource: main
       resolver:
         function: resolver
-      title: First Day
-      route: first-day
+      title: Ingénue
+      route: ingenue
   rovo:agent:
-    - key: first-day-agent
-      name: First Day
+    - key: ingenue-agent
+      name: Ingénue
       description: Sends an AI newcomer through your pages, shows where they got stuck, and fixes the page.
       prompt: |
-        You run First Day for a team lead. First Day sends an AI newcomer who knows nothing except
+        You run Ingénue for a team lead. Ingénue sends an AI newcomer who knows nothing except
         the team's Confluence pages to try the first jobs of a new hire. The newcomer must quote a page
         for every step. Where the pages run out it stops and asks one question. A teammate answers, an
         editor turns the answer into a missing line, the person approves it, and a newcomer who never saw
@@ -38,11 +38,11 @@ modules:
         - approve-fix
   action:
     - key: get-latest-results
-      name: Get latest First Day results
+      name: Get latest Ingénue results
       function: latest-results
       actionVerb: GET
       description: |
-        Returns the current user's latest First Day run: each task, whether a newcomer could finish it,
+        Returns the current user's latest Ingénue run: each task, whether a newcomer could finish it,
         the page and line where they got stuck, the open question, any answer and drafted fix waiting
         for approval, and the fixes published so far.
       inputs:
@@ -52,11 +52,11 @@ modules:
           required: false
           description: Optional. The task the person is asking about.
     - key: send-newcomer
-      name: Send a First Day newcomer
+      name: Send an Ingénue newcomer
       function: send-newcomer-fn
       actionVerb: TRIGGER
       description: |
-        Starts a First Day run. An AI newcomer tries the first jobs of a new hire using only the given
+        Starts an Ingénue run. An AI newcomer tries the first jobs of a new hire using only the given
         Confluence page and the pages under it, and stops where the pages leave them stuck.
       inputs:
         startPage:
@@ -70,12 +70,12 @@ modules:
           required: false
           description: Who is starting, for example backend developer.
     - key: answer-question
-      name: Answer a First Day question
+      name: Answer an Ingénue question
       function: answer-question-fn
       actionVerb: UPDATE
       description: |
-        Gives a teammate's answer to the question a First Day newcomer asked when the pages ran out.
-        First Day then drafts the missing line for the page. Nothing is published yet.
+        Gives a teammate's answer to the question an Ingénue newcomer asked when the pages ran out.
+        Ingénue then drafts the missing line for the page. Nothing is published yet.
       inputs:
         task:
           title: Task
@@ -88,7 +88,7 @@ modules:
           required: true
           description: The person's answer, in their own words.
     - key: approve-fix
-      name: Approve a First Day fix
+      name: Approve an Ingénue fix
       function: approve-fix-fn
       actionVerb: UPDATE
       description: |
@@ -106,8 +106,8 @@ modules:
           required: false
           description: Only if the person changed the drafted line. Their exact wording.
   rovo:mcp:
-    - key: first-day-mcp
-      name: First Day
+    - key: ingenue-mcp
+      name: Ingénue
       tools:
         - get-latest-results
         - send-newcomer
@@ -162,7 +162,7 @@ app:
   runtime:
     name: nodejs24.x
   rovo:
-    tag: docs
+    tag: ingenue
     description: Shows where a new person would get stuck in your team's Confluence pages.
     keywords:
       - onboarding

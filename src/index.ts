@@ -56,7 +56,7 @@ define('sample', async ({ spaceId }) => {
   const found = existing.find((p) => p.title === SAMPLE_ROOT);
   const reset = async (id: string, body: string) => {
     const raw = await getRawPage('user', id);
-    if (raw.body.storage.value !== body) await updatePage(raw, body, 'First Day: reset the sample');
+    if (raw.body.storage.value !== body) await updatePage(raw, body, 'Ingénue: reset the sample');
     return id;
   };
   const rootId = found ? await reset(found.id, rootPage.body) : String((await createPage(space, rootPage.title, rootPage.body)).id);
@@ -141,7 +141,7 @@ async function approve(record: StoredAttempt, text?: unknown) {
   try {
     const raw = await getRawPage('user', record.wall.pageId);
     const storage = raw.body.storage.value;
-    await updatePage(raw, applyFix(storage, toPage(raw.id, raw.title, storage), record.wall.quote, fix), 'First Day: added a missing step');
+    await updatePage(raw, applyFix(storage, toPage(raw.id, raw.title, storage), record.wall.quote, fix), 'Ingénue: added a missing step');
   } catch (error) {
     if (error instanceof ConfluenceError && error.status === 409) throw new Error('Someone edited the page just now. Try again.');
     if (error instanceof ConfluenceError && error.status === 403) throw new Error('You do not have permission to edit that page.');
@@ -203,7 +203,7 @@ async function attemptFor(run: Run, said: unknown) {
 /** Rovo and MCP: what blocked the newcomer in this person's latest run. */
 export async function latestResults(_payload: unknown, context: any) {
   const run = await latestRun(caller(context));
-  if (!run) return say('No First Day run yet. Ask me to send a newcomer through a page, or open Apps > First Day in Confluence.');
+  if (!run) return say('No Ingénue run yet. Ask me to send a newcomer through a page, or open Apps > Ingénue in Confluence.');
   const attempts = await listAttempts(run);
   return {
     startPage: run.startTitle,
@@ -244,7 +244,7 @@ export async function sendNewcomer(payload: any, context: any) {
   }
   if (!pageId || !spaceId) return say('I could not find that page. Tell me its exact title, or open the page and ask me again.');
   const run = await startRun(accountId, spaceId, pageId, payload?.role);
-  return say(`A newcomer is now working through "${run.startTitle}" and the pages under it. It takes a minute or two. Ask me where they got stuck, or open Apps > First Day to watch.`);
+  return say(`A newcomer is now working through "${run.startTitle}" and the pages under it. It takes a minute or two. Ask me where they got stuck, or open Apps > Ingénue to watch.`);
 }
 
 /** Rovo: answer the newcomer's question. The editor then drafts the missing line. */

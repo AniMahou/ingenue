@@ -1,8 +1,10 @@
-# First Day
+# Ingénue
 
-**Your docs make sense to everyone who already knows the answer. First Day tests them on someone who doesn't.**
+**Your docs make sense to everyone who already knows the answer. Ingénue tests them on someone who doesn't.**
 
-First Day is an Atlassian Forge app for Confluence, built for Codegeist 2026. It sends in an AI newcomer who knows
+*An ingénue is the newcomer who knows nothing yet. That is exactly who your pages should work for.*
+
+Ingénue is an Atlassian Forge app for Confluence, built for Codegeist 2026. It sends in an AI newcomer who knows
 nothing about your team except what your pages say. The newcomer tries to do the job, and must quote a page for every
 step. Where the pages run out it stops, asks one precise question, and waits. When a teammate answers and approves the
 new line, a **different** newcomer, with no memory of the question, tries the task again. Only that proves the fix.

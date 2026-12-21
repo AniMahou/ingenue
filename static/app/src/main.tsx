@@ -40,7 +40,7 @@ function App() {
     return () => { stopped = true; clearTimeout(timer); };
   }, [runId, refresh, working]);
 
-  if (!home) return <main>{error ? <p className="error" role="alert">{error}</p> : <p className="working">Opening First Day…</p>}</main>;
+  if (!home) return <main>{error ? <p className="error" role="alert">{error}</p> : <p className="working">Opening Ingénue…</p>}</main>;
   if (runId && snapshot) {
     return <RunView snapshot={snapshot} onChanged={refresh} onNew={() => { setRunId(null); setSnapshot(undefined); }} />;
   }

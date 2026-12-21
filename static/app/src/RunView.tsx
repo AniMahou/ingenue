@@ -109,7 +109,7 @@ function Blocked({ attempt, recorded, onChanged }: { attempt: StoredAttempt; rec
             <textarea rows={2} value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="Answer as you would in chat" />
           </label>
           <Action label="Answer" disabled={!answer.trim()} run={() => call('answer', { ...ids(attempt), text: answer })} onDone={onChanged} />
-          {attempt.commentId && <p className="hint">Or reply to the comment First Day left on the page. It is waiting there too.</p>}
+          {attempt.commentId && <p className="hint">Or reply to the comment Ingénue left on the page. It is waiting there too.</p>}
         </form>
       ))}
 

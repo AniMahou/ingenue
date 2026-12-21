@@ -16,7 +16,7 @@ const queue = new Queue({ key: 'newcomers' });
 export const enqueue = (jobs: Job[]) => queue.push(jobs.map((body) => ({ body })));
 
 /** Haiku 4.5 has a free monthly allowance on Forge; Haiku 5.5 has none. */
-const MODEL = process.env.FIRST_DAY_MODEL || 'claude-haiku-4-5-20251001';
+const MODEL = process.env.INGENUE_MODEL || 'claude-haiku-4-5-20251001';
 
 const chat: Chat = async (request) => {
   for (let attempt = 0; ; attempt++) {
@@ -44,7 +44,7 @@ async function plan(runId: string) {
   try {
     const pages = await loadPages(run.pageIds);
     const start = pages.find((p) => p.id === run.startPageId);
-    if (!start) throw new Error('First Day cannot open the starting page. Check that the page is not restricted.');
+    if (!start) throw new Error('Ingénue cannot open the starting page. Check that the page is not restricted.');
     run.tasks = await planTasks(chat, run.role, start, pages);
     await Promise.all(run.tasks.map((task) => saveAttempt(queuedAttempt(run.id, task.id, 1))));
     run.status = 'ready';
@@ -91,7 +91,7 @@ async function draft(runId: string, taskId: string, number: number) {
   if (!run || !record?.wall || record.fix?.status !== 'drafting') return;
   try {
     const [page] = await loadPages([record.wall.pageId]);
-    if (!page) throw new Error('First Day cannot open that page any more.');
+    if (!page) throw new Error('Ingénue cannot open that page any more.');
     const text = await draftFix(chat, page, record.wall, record.fix.answer, record.usage);
     await saveAttempt({ ...record, fix: { ...record.fix, text, status: 'draft' } });
   } catch (error) {
