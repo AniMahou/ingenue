@@ -163,6 +163,17 @@ describe('what others may see', () => {
   });
 });
 
+describe('answers that were never written up', () => {
+  const at = (answeredAt?: string) => ({ answeredAt, questions: [{ id: 'q1', state: 'drafting' }, { id: 'q2', state: 'applied' }] }) as any;
+  const now = Date.parse('2026-01-01T10:00:00Z');
+  it('can be sent again after a few minutes', async () => {
+    const { unstick } = await import('../src/check-store');
+    expect(unstick(at('2026-01-01T09:59:00Z'), now).questions[0].state).toBe('drafting');
+    expect(unstick(at('2026-01-01T09:50:00Z'), now).questions.map((q) => q.state)).toEqual(['error', 'applied']);
+    expect(unstick(at(), now).questions[0].state).toBe('error');
+  });
+});
+
 describe('newcomer names', () => {
   it('never repeats a name', () => {
     expect([1, 2, 3, 4].map(newcomerName)).toEqual(['Eir', 'Mimir', 'Eir II', 'Mimir II']);

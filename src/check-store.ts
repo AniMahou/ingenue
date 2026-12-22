@@ -30,12 +30,23 @@ export interface TicketCheck extends Omit<CheckResult, 'status' | 'questions'> {
   questions: CheckQuestion[];
   history: Round[];
   startedAt: string;
+  /** When the last answers were sent to be written up. */
+  answeredAt?: string;
   finishedAt?: string;
   error?: string;
 }
 
 const DAYS = { ttl: { unit: 'DAYS' as const, value: 90 } };
-export const getCheck = (issueId: string) => kvs.get(`check:${issueId}`) as Promise<TicketCheck | undefined>;
+/** Writing up answers takes seconds. If it stopped halfway, the answers can be sent again. */
+export function unstick(check: TicketCheck, now = Date.now()): TicketCheck {
+  if (check.answeredAt && now - Date.parse(check.answeredAt) < 3 * 60_000) return check;
+  return { ...check, questions: check.questions.map((q) => (q.state === 'drafting' ? { ...q, state: 'error', error: 'Writing this up stopped halfway. Try again.' } : q)) };
+}
+
+export async function getCheck(issueId: string): Promise<TicketCheck | undefined> {
+  const check = (await kvs.get(`check:${issueId}`)) as TicketCheck | undefined;
+  return check && unstick(check);
+}
 export const saveCheck = (check: TicketCheck) => kvs.set(`check:${check.issueId}`, check, DAYS);
 
 /** The space a person last used for tickets of this project. An empty string means no pages. */

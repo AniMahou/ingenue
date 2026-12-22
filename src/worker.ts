@@ -22,7 +22,20 @@ export type Job =
   | { kind: 'lines'; issueId: string; round: number };
 
 const queue = new Queue({ key: 'newcomers' });
-export const enqueue = (jobs: Job[]) => queue.push(jobs.map((body) => ({ body })));
+/** The queue sometimes refuses a job for a moment, for example while a new version goes live. A job delivered twice does no harm. */
+export async function enqueue(jobs: Job[]) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await queue.push(jobs.map((body) => ({ body })));
+    } catch (error) {
+      if (attempt >= 2) {
+        console.error('Could not queue a job:', message(error));
+        throw new Error('Ingénue could not start that. Try again in a minute.');
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
+    }
+  }
+}
 
 /** Billed to the developer per token. Haiku 5.5 costs half as much as Haiku 4.5. */
 const MODEL = process.env.INGENUE_MODEL || 'claude-haiku-5-5';

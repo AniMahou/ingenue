@@ -133,7 +133,12 @@ async function answer(record: StoredAttempt, text: string) {
   if (record.status !== 'wall') throw new Error('That question is no longer open.');
   if (record.fix && record.fix.status !== 'draft' && record.fix.status !== 'error') throw new Error('That question already has an answer.');
   await saveAttempt({ ...record, fix: { answer: text.slice(0, 2000), text: '', status: 'drafting' } });
-  await enqueue([{ kind: 'draft', runId: record.runId, taskId: record.taskId, number: record.number }]);
+  try {
+    await enqueue([{ kind: 'draft', runId: record.runId, taskId: record.taskId, number: record.number }]);
+  } catch (error) {
+    await saveAttempt(record);
+    throw error;
+  }
 }
 
 const find = async (runId: string, taskId: unknown, number: unknown) => {

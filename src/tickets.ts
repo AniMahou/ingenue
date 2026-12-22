@@ -57,7 +57,12 @@ async function begin(ticket: Ticket, accountId: string, spaceId: string, notify:
   };
   await saveCheck(check);
   await setSpaceChoice(accountId, ticket.projectId, spaceId);
-  await enqueue([{ kind: 'check', issueId: ticket.id, round: check.round }]);
+  try {
+    await enqueue([{ kind: 'check', issueId: ticket.id, round: check.round }]);
+  } catch (error) {
+    await saveCheck({ ...check, status: 'error', error: (error as Error).message });
+    throw error;
+  }
 }
 
 async function waiting(issueId: string): Promise<TicketCheck> {
@@ -107,8 +112,13 @@ export function defineTickets(define: Define) {
     const questions = check.questions.map((q): CheckQuestion =>
       given.get(q.id) && q.state !== 'applied' ? { ...q, answer: given.get(q.id), line: undefined, error: undefined, state: 'drafting' } : q);
     if (!questions.some((q) => q.state === 'drafting')) throw new Error('Write an answer first.');
-    await saveCheck({ ...check, questions });
-    await enqueue([{ kind: 'lines', issueId: check.issueId, round: check.round }]);
+    await saveCheck({ ...check, questions, answeredAt: new Date().toISOString() });
+    try {
+      await enqueue([{ kind: 'lines', issueId: check.issueId, round: check.round }]);
+    } catch (error) {
+      await saveCheck(check);
+      throw error;
+    }
   });
 
   /** Adds approved lines as the person who approved them, then sends someone who never saw the questions. */
