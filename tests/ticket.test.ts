@@ -1,3 +1,4 @@
+import { newcomerName } from '../src/core/names';
 import { describe, expect, it, vi } from 'vitest';
 import { MAX_QUESTIONS, TICKET_STARTER, checkTicket } from '../src/core/checker';
 import { toPage } from '../src/core/page';
@@ -144,5 +145,12 @@ describe('what others may see', () => {
     expect(other.facts[0].quote).toBe('');
     expect(other.events).toEqual([]);
     expect(choosePages([{ id: '1', title: 'Holidays' }, { id: '2', title: 'Google login' }], 'Add login with Google')).toEqual(['2', '1']);
+  });
+});
+
+describe('newcomer names', () => {
+  it('never repeats a name', () => {
+    expect([1, 2, 3, 4].map(newcomerName)).toEqual(['Eir', 'Mimir', 'Eir II', 'Mimir II']);
+    expect(new Set(Array.from({ length: 40 }, (_, i) => newcomerName(i + 1))).size).toBe(40);
   });
 });

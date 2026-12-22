@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { newcomerName } from '../../../src/core/names.ts';
 import type { StoredAttempt } from './api.ts';
 
 const GAP = 76;
@@ -77,7 +78,7 @@ export function Trail({ attempt, newStones }: { attempt: StoredAttempt; newStone
   }, [at, active]);
 
   return (
-    <div className="trail" ref={scroller} role="img" aria-label={`Newcomer ${attempt.number}: ${outcome(attempt)}`}>
+    <div className="trail" ref={scroller} role="img" aria-label={`${newcomerName(attempt.number)}: ${outcome(attempt)}`}>
       <div className="track" style={{ width }}>
         <div className="ground" style={{ width: at }} />
         {attempt.steps.map((step, i) => (

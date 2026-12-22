@@ -9,6 +9,7 @@ import { attemptTask } from './core/newcomer';
 import { TICKET_ID } from './core/ticket';
 import { draftFix, planTasks } from './core/writers';
 import { loadPages, postQuestion } from './confluence';
+import { newcomerName } from './core/names';
 import { postTicketQuestions } from './jira';
 import { getAttempt, getRun, linkComment, queuedAttempt, saveAttempt, saveRun } from './store';
 import type { Chat } from './core/types';
@@ -128,7 +129,7 @@ async function check(issueId: string, round: number) {
     await saveCheck({ ...record, ...result, questions: open(result.questions), finishedAt: new Date().toISOString() });
     if (record.notify && result.questions.length) {
       // The questions can still be answered in the panel if this fails.
-      await postTicketQuestions(issueId, result.questions.map((q) => q.question), record.reporter)
+      await postTicketQuestions(issueId, newcomerName(round), result.questions.map((q) => q.question), record.reporter)
         .catch((error) => console.error('Could not comment on the ticket:', message(error)));
     }
   } catch (error) {

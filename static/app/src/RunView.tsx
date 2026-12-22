@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { call, openPage } from './api.ts';
 import type { Snapshot, StoredAttempt } from './api.ts';
+import { newcomerName } from '../../../src/core/names.ts';
 import { Trail, outcome } from './Trail.tsx';
 
 interface Props {
@@ -90,8 +91,8 @@ function Try({ attempt, previous, isLast, recorded, onChanged }: TryProps) {
   return (
     <div className={`try ${attempt.status}`}>
       <div className="who">
-        <strong>Newcomer {attempt.number}</strong>
-        <span>{attempt.number === 1 ? 'Knows only the pages' : 'Has never seen the question'}</span>
+        <strong>{newcomerName(attempt.number)}</strong>
+        <span>{attempt.number === 1 ? 'AI newcomer. Knows only the pages' : 'AI newcomer. Has never seen the question'}</span>
       </div>
       <Trail attempt={attempt} newStones={added} />
       <p className="outcome" aria-live="polite">{outcome(attempt)}</p>
@@ -160,7 +161,7 @@ function Blocked({ attempt, recorded, onChanged }: { attempt: StoredAttempt; rec
 function Diary({ attempt }: { attempt: StoredAttempt }) {
   return (
     <details className="diary">
-      <summary>What this newcomer did</summary>
+      <summary>What {newcomerName(attempt.number)} did</summary>
       <ol>
         {attempt.events.map((event, i) => (
           <li key={i} className={event.type}>

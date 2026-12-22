@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { CheckQuestion, visibleTo } from '../../../src/check-store.ts';
+import { newcomerName } from '../../../src/core/names.ts';
 import { call, openPage, onTicketChanged } from './api.ts';
 import type { Space } from './api.ts';
 import { Action } from './RunView.tsx';
@@ -53,21 +54,22 @@ function Result({ ticket, check, onChanged }: { ticket: TicketView; check: Check
   const left = check.questions.filter((q) => q.state !== 'applied').length;
   const stalled = !check.busy && (check.status === 'queued' || check.status === 'running');
   const current = !check.busy && !check.changed;
+  const name = newcomerName(check.round);
   return (
     <>
       <div aria-live="polite">
-        {check.busy && <h2 className="verdict">Newcomer {check.round} is reading the ticket…</h2>}
+        {check.busy && <h2 className="verdict">{name} is reading the ticket…</h2>}
         {!check.busy && check.status === 'ready' && (
           <h2 className={`verdict ${current ? 'ready' : ''}`}>{current ? 'Ready to start' : 'Was ready before the last change'}</h2>
         )}
-        {!check.busy && check.status === 'questions' && <h2 className="verdict unready">{left ? `Not ready: ${count(left, 'question')}` : 'Answers added'}</h2>}
-        {!check.busy && check.status === 'gave_up' && <h2 className="verdict">The newcomer did not finish</h2>}
+        {!check.busy && check.status === 'questions' && <h2 className="verdict unready">{left ? `Not ready: ${name} has ${count(left, 'question')}` : 'Answers added'}</h2>}
+        {!check.busy && check.status === 'gave_up' && <h2 className="verdict">{name} did not finish</h2>}
         {(check.status === 'error' || stalled) && <h2 className="verdict">The check stopped</h2>}
       </div>
       {check.status === 'error' && <p className="error" role="alert">{check.error}</p>}
       {check.busy && <p className="working">{activity(check)}</p>}
       {current && check.status === 'ready' && (
-        <p className="hint">Newcomer {check.round} planned all of it from {check.space ? 'this ticket and your pages' : 'this ticket'}, with nothing left to ask.</p>
+        <p className="hint">{name}, an AI newcomer, planned all of it from {check.space ? 'this ticket and your pages' : 'this ticket'}, with nothing left to ask.</p>
       )}
       {!check.busy && check.changed && <p className="notice">This ticket was edited or commented on after the check. Check it again to be sure.</p>}
 
@@ -75,13 +77,13 @@ function Result({ ticket, check, onChanged }: { ticket: TicketView; check: Check
 
       {check.steps.length > 0 && (
         <details className="diary" open={check.status === 'ready' || check.busy}>
-          <summary>What the newcomer would do ({count(check.steps.length, 'step')})</summary>
+          <summary>What {name} would do ({count(check.steps.length, 'step')})</summary>
           <ol>{check.steps.map((s, i) => <li key={i}>{s.action}<Source {...s} /></li>)}</ol>
         </details>
       )}
       {check.facts.length > 0 && (
         <details className="diary">
-          <summary>What it found written down ({check.facts.length})</summary>
+          <summary>What {name} found written down ({check.facts.length})</summary>
           <ul>{check.facts.map((f, i) => <li key={i}>{f.thing}<Source {...f} /></li>)}</ul>
         </details>
       )}
@@ -91,7 +93,7 @@ function Result({ ticket, check, onChanged }: { ticket: TicketView; check: Check
           <ul>
             {check.history.map((r) => (
               <li key={r.number}>
-                Newcomer {r.number}: {r.questions.length ? `asked ${count(r.questions.length, 'question')}` : r.status === 'ready' ? 'ready' : 'did not finish'}
+                {newcomerName(r.number)}: {r.questions.length ? `asked ${count(r.questions.length, 'question')}` : r.status === 'ready' ? 'ready' : 'did not finish'}
                 {r.questions.map((q, i) => <q key={i}>{q.question}{q.state === 'applied' && ` Added: ${q.line}`}</q>)}
               </li>
             ))}

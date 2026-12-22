@@ -46,12 +46,12 @@ export const updateDescription = (id: string, description: AdfNode) =>
   call('user', route`/rest/api/3/issue/${id}`, 'PUT', { fields: { description } });
 
 /** Tells the person who wrote the ticket. They answer in the panel, so the answer reaches the ticket itself. */
-export async function postTicketQuestions(id: string, questions: string[], reporter?: { id: string; name: string }) {
+export async function postTicketQuestions(id: string, name: string, questions: string[], reporter?: { id: string; name: string }) {
   const p = (...content: AdfNode[]): AdfNode => ({ type: 'paragraph', content });
   const t = (text: string): AdfNode => ({ type: 'text', text });
   const content: AdfNode[] = [
     p(...(reporter ? [{ type: 'mention', attrs: { id: reporter.id, text: `@${reporter.name}` } }, t(' ')] : []),
-      t(questions.length === 1 ? 'A newcomer could not start this ticket without an answer:' : 'A newcomer could not start this ticket without these answers:')),
+      t(`${name}, an AI newcomer, could not start this ticket without ${questions.length === 1 ? 'an answer' : 'these answers'}:`)),
     { type: 'bulletList', content: questions.map((q) => ({ type: 'listItem', content: [p(t(q))] })) },
     p(t('Answer in the Ingénue panel on this ticket. Please do not share passwords or keys here.')),
   ];
