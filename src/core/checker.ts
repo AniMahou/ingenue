@@ -1,7 +1,7 @@
 import { renderPage } from './page';
 import { findQuote, inventedSpecifics, normalize } from './quotes';
 import { search } from './search';
-import { TICKET_ID } from './ticket';
+import { TICKET_ID, prose } from './ticket';
 import type { Block, Chat, Evidence, Message, Page, Step, Tool, ToolCall, Usage, Wall } from './types';
 
 export const MAX_QUESTIONS = 3;
@@ -78,6 +78,7 @@ How to work:
 
 Ask only if a careful developer would have to stop and message a colleague, because a wrong guess would mean building the wrong thing or being unable to start. Good questions are about: which account or system to use and who grants access, what the user should see or what should happen, an exact value or rule, or a word in the ticket that could mean two different things.
 Never ask about: how to write the code, naming, file structure, libraries, configuration, redirect addresses, tests, wording, deadlines, priorities, who will review, or anything you can see in the code. Decide those yourself. How the product works today is in the code, so never ask how it does something now.
+Some words hide a decision somebody has to make, such as "soon", "large", "if needed" or "the right people". If neither the ticket nor a page settles it, ask.
 A short ticket can be clear. If nothing is missing, ask nothing. At most ${MAX_QUESTIONS} questions, the most blocking first. Never ask the same thing twice.
 If a page says how to get something, you can get it: list it with source "written".
 Never ask for a password or a secret key. Ask who gives access.
@@ -135,6 +136,15 @@ export async function checkTicket({ chat, ticket, pages, starter = TICKET_STARTE
     return ticket.blocks.filter((b) => b.instruction && !used.includes(b));
   };
 
+  /** Sentences nobody has quoted. Each is pointed out once, because only the newcomer can tell a request from background. */
+  const pointedOut = new Set<string>();
+  const overlooked = (): string[] => {
+    const used = [...result.steps, ...result.facts, ...result.questions].filter((e) => e.pageId === TICKET_ID).map((e) => normalize(e.quote));
+    const left = prose(ticket).filter((s) => !pointedOut.has(s) && !used.some((u) => u.includes(normalize(s)) || normalize(s).includes(u)));
+    left.forEach((s) => pointedOut.add(s));
+    return left;
+  };
+
   async function planStep(args: any): Promise<string> {
     const action = String(args.action ?? '').trim();
     const page = read.get(String(args.source_id));
@@ -143,6 +153,7 @@ export async function checkTicket({ chat, ticket, pages, starter = TICKET_STARTE
     if (!action || !found) return block(`That sentence is not in "${page.title}". Copy it word for word.`);
     const invented = inventedSpecifics(action, [...[...read.values()].map(renderPage), ...starter]);
     if (invented.length) return block(`Nothing you have read mentions ${invented.join(', ')}. Do not guess.`);
+    if (result.steps.some((s) => normalize(s.action) === normalize(action))) return block('You already planned that. Go on to the next part of the ticket.');
     const facts: CheckResult['facts'] = [];
     for (const need of Array.isArray(args.needs) ? args.needs : []) {
       const thing = String(need?.thing ?? '');
@@ -212,6 +223,8 @@ export async function checkTicket({ chat, ticket, pages, starter = TICKET_STARTE
         if (!result.steps.length && !result.questions.length) return { result: await block('Plan the work first.') };
         const left = untouched();
         if (left.length) return { result: await block(`You have not planned or asked about: "${left[0].text}"`) };
+        const missed = overlooked();
+        if (missed.length) return { result: await block(`You have not used these sentences of the ticket:\n${missed.map((s) => `- "${s}"`).join('\n')}\nIf one asks for work, plan it, or ask about what is missing in it. If all of them are only background, call finish_check again.`) };
         result.status = result.questions.length ? 'questions' : 'ready';
         return { result: 'Done.', stop: true };
       }

@@ -59,6 +59,14 @@ export function toTicket({ key, summary, description, comments = [] }: TicketSou
   return { id: TICKET_ID, title: `${key}: ${summary}`, blocks };
 }
 
+/** Sentences in the paragraphs of the description. Some ask for work and some are only background. */
+export function prose(ticket: Page): string[] {
+  const end = ticket.blocks.findIndex((b) => b.kind === 'heading' && b.text === 'Comments');
+  return ticket.blocks.slice(1, end < 0 ? undefined : end)
+    .filter((b) => b.kind === 'text' && !b.instruction && !b.text.startsWith('['))
+    .flatMap((b) => b.text.split(/(?<=[.!?])\s+(?=["“(]?\p{Lu})/u));
+}
+
 /** Changes whenever the words of the ticket change, so an old result is never shown as current. */
 export function fingerprint(ticket: Page): string {
   let hash = 5381;

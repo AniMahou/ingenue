@@ -76,7 +76,7 @@ function script(calls: [string, any][]): Chat {
   };
 }
 const run = (calls: [string, any][], from = pages) => checkTicket({ chat: script(calls), ticket, pages: from, maxTurns: calls.length + 4 });
-const plan = (quote: string, needs: any[] = [], source_id = 'ticket'): [string, any] => ['plan_step', { action: 'Do it', source_id, quote, needs }];
+const plan = (quote: string, needs: any[] = [], source_id = 'ticket'): [string, any] => ['plan_step', { action: `Do: ${quote}`, source_id, quote, needs }];
 const ask = (missing = 'the account'): [string, any] => ['ask_question', { missing, source_id: 'ticket', quote: 'Use the company Google account.', question: `Which one is ${missing}?` }];
 const search: [string, any] = ['search_pages', { query: 'google account' }];
 const button = plan('Add a "Sign in with Google" button to the login page');
@@ -86,7 +86,22 @@ const finish: [string, any] = ['finish_check', {}];
 describe('ticket rules, whatever the model says', () => {
   it('is ready only when every listed requirement was planned', async () => {
     expect((await run([button, finish])).status).toBe('gave_up');
-    expect((await run([button, form, finish])).status).toBe('ready');
+    expect((await run([button, form, finish, finish])).status).toBe('ready');
+  });
+  it('points out a sentence nobody used before it accepts the end', async () => {
+    const cancel = toTicket({ key: 'A-1', summary: 'Cancel orders', description: doc(p(t('Customers call us to cancel. Add a cancel button to the order page. Tell the right person about big orders.'))) });
+    const check = (calls: [string, any][]) => checkTicket({ chat: script(calls), ticket: cancel, pages: [], maxTurns: calls.length });
+    const add = plan('Add a cancel button to the order page.');
+    const tell: [string, any] = ['ask_question', { missing: 'the person', source_id: 'ticket', quote: 'Tell the right person about big orders.', question: 'Who should be told, and what counts as big?' }];
+    const first = await check([add, finish]);
+    expect(first.status).toBe('gave_up');
+    expect(first.events.at(-1)).toMatchObject({ type: 'blocked', reason: expect.stringContaining('Tell the right person about big orders.') });
+    expect(first.events.at(-1)).toMatchObject({ reason: expect.not.stringContaining('Add a cancel button') });
+    expect((await check([add, finish, tell, finish])).status).toBe('questions');
+    expect((await check([add, finish, finish])).status).toBe('ready');
+  });
+  it('does not plan the same step twice', async () => {
+    expect((await run([button, button])).steps).toHaveLength(1);
   });
   it('is not ready once a question was asked', async () => {
     const r = await run([search, ask(), button, form, finish]);
