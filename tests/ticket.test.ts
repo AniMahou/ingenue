@@ -116,6 +116,11 @@ describe('ticket rules, whatever the model says', () => {
     expect((await run([search, q('How do people currently request access to the account?')])).questions).toHaveLength(1);
     expect((await run([search, q('Which page should people see after they log in?')])).questions).toHaveLength(1);
   });
+  it('settles technical details itself', async () => {
+    const [name, args] = ask('the redirect address');
+    expect((await run([search, [name, { ...args, kind: 'technical' }]])).questions).toHaveLength(0);
+    expect((await run([search, [name, { ...args, kind: 'access' }]])).questions).toHaveLength(1);
+  });
   it('shows the quoted sentence, not the whole paragraph', async () => {
     const long = toTicket({ key: 'A-1', summary: 'Login', description: doc(p(t('Owners forget passwords. After login, send them to the right page. Then release it.'))) });
     const chat = script([['ask_question', { missing: 'page', source_id: 'ticket', quote: '"After login, send them to the right page."', question: 'Which page?' }]]);

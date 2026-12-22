@@ -54,6 +54,10 @@ export const CHECKER_TOOLS: Tool[] = [
     missing: text('The one missing thing, in a few words'),
     source_id: text('"ticket", or the id of the page with the line you cannot carry out'),
     quote: text('Only the one sentence you cannot carry out, copied word for word'),
+    kind: {
+      type: 'string', enum: ['access', 'behaviour', 'value', 'meaning', 'technical'],
+      description: 'access: who gives access, or which account to use. behaviour: what people should see or what should happen. value: an exact business rule, limit or price. meaning: a word in the ticket that could mean two things. technical: how to set up, configure, connect, register or build something, including addresses, redirects, keys and settings of your own app.',
+    },
     question: text('One short, precise question to the person who wrote the ticket. Do not suggest an answer.'),
   }),
   tool('finish_check', 'You have planned or asked about every part of the ticket.', {}),
@@ -73,7 +77,7 @@ How to work:
 5. When every part of the ticket is planned or asked about, call finish_check.
 
 Ask only if a careful developer would have to stop and message a colleague, because a wrong guess would mean building the wrong thing or being unable to start. Good questions are about: which account or system to use and who grants access, what the user should see or what should happen, an exact value or rule, or a word in the ticket that could mean two different things.
-Never ask about: how to write the code, naming, file structure, libraries, tests, wording, deadlines, priorities, who will review, or anything you can see in the code. Decide those yourself. How the product works today is in the code, so never ask how it does something now.
+Never ask about: how to write the code, naming, file structure, libraries, configuration, redirect addresses, tests, wording, deadlines, priorities, who will review, or anything you can see in the code. Decide those yourself. How the product works today is in the code, so never ask how it does something now.
 A short ticket can be clear. If nothing is missing, ask nothing. At most ${MAX_QUESTIONS} questions, the most blocking first. Never ask the same thing twice.
 If a page says how to get something, you can get it: list it with source "written".
 Never ask for a password or a secret key. Ask who gives access.
@@ -167,6 +171,7 @@ export async function checkTicket({ chat, ticket, pages, starter = TICKET_STARTE
     const found = page && findQuote(page, String(args.quote ?? ''));
     if (!page || !found) return block('Quote the exact line you cannot carry out, from the ticket or a page you have read.');
     if (!question) return block('Write the question.');
+    if (args.kind === 'technical') return block('Setting things up and building them is your job. Decide it yourself and plan that part.');
     if (IN_THE_CODE.test(question) && !ABOUT_PEOPLE.test(question)) return block('The code shows how it works today, and you have the code. Plan that part instead of asking.');
     if (result.questions.length >= MAX_QUESTIONS) return block('You have asked enough. Finish the check.');
     if (result.questions.some((q) => normalize(q.question) === normalize(question) || normalize(q.missing) === normalize(missing))) return block('You already asked that.');

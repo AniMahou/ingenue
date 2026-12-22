@@ -124,6 +124,7 @@ async function check(issueId: string, round: number) {
         await saveCheck(latest);
       },
     });
+    console.log(`Ticket check: ${result.status}, ${JSON.stringify(result.usage)}`);
     await saveCheck({ ...record, ...result, questions: open(result.questions), finishedAt: new Date().toISOString() });
     if (record.notify && result.questions.length) {
       // The questions can still be answered in the panel if this fails.
