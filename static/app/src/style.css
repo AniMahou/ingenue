@@ -55,6 +55,8 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .done-when { color: var(--muted); }
 .try { display: grid; grid-template-columns: 170px minmax(0, 1fr); column-gap: 16px; margin-top: 16px; }
 .who { align-self: end; padding-bottom: 14px; }
+.face { display: block; flex: none; border-radius: 50%; }
+.who .face { margin-bottom: 6px; }
 .who span { display: block; color: var(--muted); font-size: 13px; }
 .outcome, .blocked, .diary, .try > .error, .try > .action { grid-column: 2; }
 .outcome { font-weight: 550; margin-top: 6px; min-height: 20px; overflow-wrap: anywhere; }
@@ -72,6 +74,12 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .walker { display: block; overflow: visible; }
 .walker .skin { fill: #c98d62; }
 .walker .shirt { fill: var(--brand); }
+.walker.eir .shirt { fill: #1f845a; }
+.walker.mimir .shirt { fill: #1558bc; }
+.walker.eir .hair { fill: #b5592a; }
+.walker.eir .braid { fill: none; stroke: #b5592a; stroke-width: 3; stroke-linecap: round; }
+.walker.mimir .hair { fill: #98a4b3; }
+.walker.mimir .beard { fill: #e9edf2; stroke: #98a4b3; stroke-width: .7; }
 .walker .pack { fill: var(--brick); }
 .walker .leg, .walker .arm { stroke: var(--text); stroke-width: 4; stroke-linecap: round; fill: none; }
 .walker .arm { stroke: #c98d62; stroke-width: 3; }
@@ -141,7 +149,8 @@ aside { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); 
 
 /* Ticket panel in Jira: it sits inside the ticket, so it brings no page margins of its own */
 .ticket { max-width: none; padding: 4px 4px 12px; }
-.ticket .verdict { font-size: 18px; }
+.ticket .headline { display: flex; align-items: center; gap: 10px; }
+.ticket .verdict { font-size: 18px; margin: 0; }
 .ticket .ready { color: var(--grass-text); }
 .ticket .unready { color: var(--brick-text); }
 .ticket .diary li { margin-bottom: 8px; }

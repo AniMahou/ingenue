@@ -4,6 +4,7 @@ import { newcomerName } from '../../../src/core/names.ts';
 import { call, openPage, onTicketChanged } from './api.ts';
 import type { Space } from './api.ts';
 import { Action } from './RunView.tsx';
+import { Face } from './Trail.tsx';
 
 export type CheckView = ReturnType<typeof visibleTo> & { busy: boolean; changed: boolean };
 export interface TicketView {
@@ -57,7 +58,8 @@ function Result({ ticket, check, onChanged }: { ticket: TicketView; check: Check
   const name = newcomerName(check.round);
   return (
     <>
-      <div aria-live="polite">
+      <div className="headline" aria-live="polite">
+        <Face number={check.round} />
         {check.busy && <h2 className="verdict">{name} is reading the ticket…</h2>}
         {!check.busy && check.status === 'ready' && (
           <h2 className={`verdict ${current ? 'ready' : ''}`}>{current ? 'Ready to start' : 'Was ready before the last change'}</h2>

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { newcomerName } from '../../../src/core/names.ts';
+import { newcomerLook, newcomerName } from '../../../src/core/names.ts';
 import type { StoredAttempt } from './api.ts';
 
 const GAP = 76;
@@ -26,12 +26,19 @@ export function outcome(attempt: StoredAttempt): string {
   }
 }
 
-function Walker({ state }: { state: 'walking' | 'stuck' | 'done' }) {
+/** Decorative: the name is always written beside it. */
+export const Face = ({ number }: { number: number }) => <img className="face" src={`./${newcomerLook(number)}.svg`} width="40" height="40" alt="" />;
+
+function Walker({ state, look }: { state: 'walking' | 'stuck' | 'done'; look: 'eir' | 'mimir' }) {
   return (
-    <svg className={`walker ${state}`} viewBox="0 0 28 44" width="28" height="44" aria-hidden="true">
+    <svg className={`walker ${state} ${look}`} viewBox="0 0 28 44" width="28" height="44" aria-hidden="true">
+      {look === 'mimir' && <path className="hair" d="M14 .5C8 .5 7 5 7.500 9L6.500 14h6V6z" />}
       <circle cx="14" cy="7" r="5.5" className="skin" />
+      <path className="hair" d="M19 4.500C17 0 8.500-.5 8 6.500c0 2.500.5 4 1.500 5.500 1.500-2 1.500-4.500 2-7z" />
       <rect x="4.5" y="14" width="6" height="12" rx="2.5" className="pack" />
       <path d="M9 14h9a2 2 0 0 1 2 2v11H9z" className="shirt" />
+      {look === 'eir' && <path className="braid" d="M9.500 10.500c-1.500 3 .5 5-.5 9" />}
+      {look === 'mimir' && <path className="beard" d="M12.500 8.500h7c.5 4-.5 7.500-2.500 10-2.500-2-4.500-5.500-4.500-10z" />}
       <path className="leg back" d="M12 27v13" />
       <path className="leg front" d="M17 27v13" />
       {state === 'done' && <path className="arm" d="M19 17l6-8" />}
@@ -90,7 +97,7 @@ export function Trail({ attempt, newStones }: { attempt: StoredAttempt; newStone
           />
         ))}
         <div className="figure" style={{ transform: `translateX(${at - 14}px)` }}>
-          <Walker state={active ? 'walking' : attempt.status === 'passed' ? 'done' : 'stuck'} />
+          <Walker look={newcomerLook(attempt.number)} state={active ? 'walking' : attempt.status === 'passed' ? 'done' : 'stuck'} />
         </div>
         {attempt.status === 'wall' && <div className="end" style={{ left: at + 30 }}><Wall /></div>}
         {attempt.status === 'passed' && <div className="end" style={{ left: at + 26 }}><Flag /></div>}

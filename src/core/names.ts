@@ -1,4 +1,7 @@
 const NAMES = ['Eir', 'Mimir'];
+/** Which of the two drawings a newcomer gets. */
+export const newcomerLook = (number: number) => (number % 2 ? 'eir' : 'mimir');
+
 const ROMAN = ['', ' II', ' III', ' IV'];
 
 /** Every newcomer is a different person, so each gets a name: Eir, Mimir, Eir II, Mimir II… */
