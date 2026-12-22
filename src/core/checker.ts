@@ -13,6 +13,13 @@ export const TICKET_STARTER = [
   'General knowledge of programming, common tools and public documentation',
 ];
 
+/** A question about how the product works today. The code answers it, and the newcomer has the code. */
+export const IN_THE_CODE = /\bhow (?:does|do|is|are)\b[^?]*\b(?:current|currently|existing|today|already|at the moment)\b/i;
+const ABOUT_PEOPLE = /\b(?:who|access|permission|approv\w*|request|contact)\b/i;
+
+/** The words that were quoted, without list numbers or quotation marks. */
+const cited = (quote: string) => quote.replace(/\s+/g, ' ').trim().replace(/^["'“”\s]+|["'“”\s]+$/g, '').replace(/^(?:\d+\.|-)\s+/, '');
+
 const text = (description: string) => ({ type: 'string', description });
 const tool = (name: string, description: string, properties: Record<string, unknown>): Tool => ({
   type: 'function',
@@ -25,7 +32,7 @@ export const CHECKER_TOOLS: Tool[] = [
   tool('plan_step', 'Plan ONE piece of the work. Rejected unless everything it needs has real evidence.', {
     action: text('What you will do, in one short sentence'),
     source_id: text('"ticket", or the id of a page you have read'),
-    quote: text('The sentence there that asks for this, copied word for word'),
+    quote: text('Only the one sentence there that asks for this, copied word for word'),
     needs: {
       type: 'array',
       description: 'Every fact, access, account, value or decision this depends on that you cannot look up in the code. Empty if nothing.',
@@ -46,7 +53,7 @@ export const CHECKER_TOOLS: Tool[] = [
   tool('ask_question', 'Record one thing that neither the ticket nor the pages say, and that you cannot start without. Search for it first.', {
     missing: text('The one missing thing, in a few words'),
     source_id: text('"ticket", or the id of the page with the line you cannot carry out'),
-    quote: text('The line you cannot carry out, copied word for word'),
+    quote: text('Only the one sentence you cannot carry out, copied word for word'),
     question: text('One short, precise question to the person who wrote the ticket. Do not suggest an answer.'),
   }),
   tool('finish_check', 'You have planned or asked about every part of the ticket.', {}),
@@ -66,7 +73,7 @@ How to work:
 5. When every part of the ticket is planned or asked about, call finish_check.
 
 Ask only if a careful developer would have to stop and message a colleague, because a wrong guess would mean building the wrong thing or being unable to start. Good questions are about: which account or system to use and who grants access, what the user should see or what should happen, an exact value or rule, or a word in the ticket that could mean two different things.
-Never ask about: how to write the code, naming, file structure, libraries, tests, wording, deadlines, priorities, who will review, or anything you can see in the code. Decide those yourself.
+Never ask about: how to write the code, naming, file structure, libraries, tests, wording, deadlines, priorities, who will review, or anything you can see in the code. Decide those yourself. How the product works today is in the code, so never ask how it does something now.
 A short ticket can be clear. If nothing is missing, ask nothing. At most ${MAX_QUESTIONS} questions, the most blocking first. Never ask the same thing twice.
 If a page says how to get something, you can get it: list it with source "written".
 Never ask for a password or a secret key. Ask who gives access.
@@ -113,15 +120,15 @@ export async function checkTicket({ chat, ticket, pages, starter = TICKET_STARTE
   const locate = (quote: string) => {
     for (const page of read.values()) {
       const found = findQuote(page, quote);
-      if (found) return { pageId: page.id, pageTitle: page.title, quote: found.text };
+      if (found) return { pageId: page.id, pageTitle: page.title, quote: cited(quote) };
     }
     return undefined;
   };
 
   /** Listed requirements nobody has planned or asked about yet. */
   const untouched = (): Block[] => {
-    const quotes = [...result.steps, ...result.facts, ...result.questions].filter((e) => e.pageId === TICKET_ID).map((e) => normalize(e.quote));
-    return ticket.blocks.filter((b) => b.instruction && !quotes.includes(normalize(b.text)));
+    const used = [...result.steps, ...result.facts, ...result.questions].filter((e) => e.pageId === TICKET_ID).map((e) => findQuote(ticket, e.quote));
+    return ticket.blocks.filter((b) => b.instruction && !used.includes(b));
   };
 
   async function planStep(args: any): Promise<string> {
@@ -146,7 +153,7 @@ export async function checkTicket({ chat, ticket, pages, starter = TICKET_STARTE
         return block(`You need "${thing}" and have no source for it. Search the pages. If it is not there, call ask_question, then plan the parts that do not depend on it.`);
       }
     }
-    result.steps.push({ action, pageId: page.id, pageTitle: page.title, quote: found.text });
+    result.steps.push({ action, pageId: page.id, pageTitle: page.title, quote: cited(String(args.quote)) });
     for (const fact of facts) if (!result.facts.some((f) => f.quote === fact.quote)) result.facts.push(fact);
     idle = 0;
     await emit({ type: 'step', action });
@@ -160,10 +167,11 @@ export async function checkTicket({ chat, ticket, pages, starter = TICKET_STARTE
     const found = page && findQuote(page, String(args.quote ?? ''));
     if (!page || !found) return block('Quote the exact line you cannot carry out, from the ticket or a page you have read.');
     if (!question) return block('Write the question.');
+    if (IN_THE_CODE.test(question) && !ABOUT_PEOPLE.test(question)) return block('The code shows how it works today, and you have the code. Plan that part instead of asking.');
     if (result.questions.length >= MAX_QUESTIONS) return block('You have asked enough. Finish the check.');
     if (result.questions.some((q) => normalize(q.question) === normalize(question) || normalize(q.missing) === normalize(missing))) return block('You already asked that.');
     if (pages.length && !searches.length) return block('Search the pages for this first. It may be written there.');
-    result.questions.push({ id: `q${result.questions.length + 1}`, missing, question, pageId: page.id, pageTitle: page.title, quote: found.text, searches });
+    result.questions.push({ id: `q${result.questions.length + 1}`, missing, question, pageId: page.id, pageTitle: page.title, quote: cited(String(args.quote)), searches });
     searches = [];
     idle = 0;
     await emit({ type: 'question', question });

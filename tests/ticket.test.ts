@@ -110,6 +110,17 @@ describe('ticket rules, whatever the model says', () => {
     expect((await run([need('starter', TICKET_STARTER[0])])).steps).toHaveLength(1);
     expect((await run([['plan_step', { action: 'Ask in #it-help', source_id: 'ticket', quote: 'Keep the email form working', needs: [] }]])).steps).toHaveLength(0);
   });
+  it('does not ask what the code already answers', async () => {
+    const q = (question: string): [string, any] => ['ask_question', { missing: 'x', source_id: 'ticket', quote: 'Use the company Google account.', question }];
+    expect((await run([search, q('How does the orders service currently authenticate bakery owners?')])).questions).toHaveLength(0);
+    expect((await run([search, q('How do people currently request access to the account?')])).questions).toHaveLength(1);
+    expect((await run([search, q('Which page should people see after they log in?')])).questions).toHaveLength(1);
+  });
+  it('shows the quoted sentence, not the whole paragraph', async () => {
+    const long = toTicket({ key: 'A-1', summary: 'Login', description: doc(p(t('Owners forget passwords. After login, send them to the right page. Then release it.'))) });
+    const chat = script([['ask_question', { missing: 'page', source_id: 'ticket', quote: '"After login, send them to the right page."', question: 'Which page?' }]]);
+    expect((await checkTicket({ chat, ticket: long, pages: [], maxTurns: 1 })).questions[0].quote).toBe('After login, send them to the right page.');
+  });
   it('keeps where a found fact came from', async () => {
     const r = await run([['read_page', { page_id: '9' }], plan('Use the company Google account.', [{ thing: 'account owner', source: 'written', evidence: 'Lena owns every company account.' }])]);
     expect(r.facts[0]).toMatchObject({ thing: 'account owner', pageTitle: 'Accounts' });

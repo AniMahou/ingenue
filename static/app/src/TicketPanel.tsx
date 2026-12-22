@@ -176,7 +176,7 @@ function Questions({ check, reporter, onChanged }: { check: CheckView; reporter?
         <div className="blocked" key={q.id}>
           <p className="question">{q.question}</p>
           <p className="tried">
-            Needed for <Source {...q} /> {q.searches.length > 0 && <>Searched your pages for {q.searches.map((s) => `“${s}”`).join(', ')}.</>}
+            Needed for <Source {...q} /> {q.searches.length > 0 && <>Searched your pages for {q.searches.slice(0, 3).map((s) => `“${s}”`).join(', ')}{q.searches.length > 3 && ` and ${q.searches.length - 3} more`}.</>}
           </p>
           {(q.state === 'open' || q.state === 'error') && (
             <label>
