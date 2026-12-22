@@ -5,6 +5,7 @@ modules:
       resolver:
         function: resolver
       title: Ingénue
+      icon: resource:main;icon.svg
       route: ingenue
   jira:issuePanel:
     - key: ingenue-ticket
@@ -16,6 +17,7 @@ modules:
   rovo:agent:
     - key: ingenue-agent
       name: Ingénue
+      icon: resource:main;icon.svg
       description: Sends an AI newcomer through your pages, shows where they got stuck, and fixes the page.
       prompt: |
         You run Ingénue for a team lead. Ingénue sends an AI newcomer who knows nothing except
