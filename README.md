@@ -58,11 +58,11 @@ different ticket, after its questions were answered.
 ## It works on your handbook too
 
 In Confluence, Eir and Mimir try a new hire's first tasks using only your pages. Where a page leaves out a step, they hit
-a wall. You answer, the page gets the missing line, and the next newcomer tries again.
+a wall. You answer, the page gets the missing line, and the next newcomer agent tries again.
 
 <img src="docs/confluence.png" width="560" alt="Eir hits a wall connecting to the test database. After the missing line is added, Mimir finishes.">
 
-You can also ask the Ingénue agent in **Rovo** chat, or any **MCP** client, "Where did the newcomer get stuck?"
+You can also ask the Ingénue agent in **Rovo** chat, or any **MCP** client, "Where did the newcomer agent get stuck?"
 
 ## Try it
 
@@ -79,12 +79,12 @@ You need a site with Confluence and Jira, and admin rights to install.
 
 - **No quote, no step.** Plain code checks that every quote is really in your ticket or pages. The AI cannot talk its way
   past it.
-- **Nothing gets skipped.** If a newcomer passes over a sentence of your ticket, the code points it out.
+- **Nothing gets skipped.** If a newcomer agent passes over a sentence of your ticket, the code points it out.
 - **You decide.** Nothing is written to a ticket or page until you approve it, and the change is made in your name.
-- **Your permissions count.** A newcomer only reads pages that the person who sent it can open.
+- **Your permissions count.** A newcomer agent only reads pages that the person who sent it can open.
 - **No outside services.** The AI is Claude, hosted by Atlassian through Forge LLMs.
 
-One honest limit: the newcomers check whether the words are enough. They can't tell if a clear instruction is out of date.
+One honest limit: the newcomer agents check whether the words are enough. They can't tell if a clear instruction is out of date.
 
 ## Privacy
 
