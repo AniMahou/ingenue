@@ -23,8 +23,8 @@ export type Job =
 const queue = new Queue({ key: 'newcomers' });
 export const enqueue = (jobs: Job[]) => queue.push(jobs.map((body) => ({ body })));
 
-/** Haiku 4.5 has a free monthly allowance on Forge; Haiku 5.5 has none. */
-const MODEL = process.env.INGENUE_MODEL || 'claude-haiku-4-5-20251001';
+/** Billed to the developer per token. Haiku 5.5 costs half as much as Haiku 4.5. */
+const MODEL = process.env.INGENUE_MODEL || 'claude-haiku-5-5';
 
 const chat: Chat = async (request) => {
   for (let attempt = 0; ; attempt++) {
@@ -33,7 +33,7 @@ const chat: Chat = async (request) => {
     } catch (error: any) {
       const detail = String(error?.context?.responseText ?? error?.message ?? error);
       if (/USAGE_QUOTA/.test(detail)) {
-        throw new Error('The free hourly AI allowance is used up. It resets at the start of the next hour.');
+        throw new Error('The hourly AI limit is reached. It resets at the start of the next hour.');
       }
       if (attempt >= 2) {
         console.error('AI call failed:', detail.slice(0, 500));
