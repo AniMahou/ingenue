@@ -5,7 +5,7 @@ modules:
       resolver:
         function: resolver
       title: Ingénue
-      icon: resource:main;icon.svg
+      icon: resource:main;menu-icon.svg
       route: ingenue
   jira:issuePanel:
     - key: ingenue-ticket
