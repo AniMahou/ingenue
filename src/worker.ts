@@ -142,7 +142,7 @@ async function check(issueId: string, round: number) {
     await saveCheck({ ...record, ...result, questions: open(result.questions), finishedAt: new Date().toISOString() });
     if (record.notify && result.questions.length) {
       // The questions can still be answered in the panel if this fails.
-      await postTicketQuestions(issueId, newcomerName(round), result.questions.map((q) => q.question), record.reporter)
+      await postTicketQuestions(issueId, newcomerName(round), result.questions.map((q) => q.question), record.reporterId)
         .catch((error) => console.error('Could not comment on the ticket:', message(error)));
     }
   } catch (error) {

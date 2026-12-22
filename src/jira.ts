@@ -32,7 +32,8 @@ export async function getTicket(id: string): Promise<Ticket> {
   const comments = (fields.comment?.comments ?? [])
     .filter((c: any) => c.author?.accountType !== 'app')
     .slice(-20)
-    .map((c: any) => ({ author: String(c.author?.displayName ?? 'Someone'), body: c.body }));
+    // The ticket text is stored with the check, so it carries no names of the people who commented.
+    .map((c: any) => ({ author: 'Comment', body: c.body }));
   return {
     id: String(issueId), key,
     projectId: String(fields.project.id), projectKey: String(fields.project.key), projectName: String(fields.project.name),
@@ -46,11 +47,11 @@ export const updateDescription = (id: string, description: AdfNode) =>
   call('user', route`/rest/api/3/issue/${id}`, 'PUT', { fields: { description } });
 
 /** Tells the person who wrote the ticket. They answer in the panel, so the answer reaches the ticket itself. */
-export async function postTicketQuestions(id: string, name: string, questions: string[], reporter?: { id: string; name: string }) {
+export async function postTicketQuestions(id: string, name: string, questions: string[], reporterId?: string) {
   const p = (...content: AdfNode[]): AdfNode => ({ type: 'paragraph', content });
   const t = (text: string): AdfNode => ({ type: 'text', text });
   const content: AdfNode[] = [
-    p(...(reporter ? [{ type: 'mention', attrs: { id: reporter.id, text: `@${reporter.name}` } }, t(' ')] : []),
+    p(...(reporterId ? [{ type: 'mention', attrs: { id: reporterId } }, t(' ')] : []),
       t(`${name}, an AI newcomer, could not start this ticket without ${questions.length === 1 ? 'an answer' : 'these answers'}:`)),
     { type: 'bulletList', content: questions.map((q) => ({ type: 'listItem', content: [p(t(q))] })) },
     p(t('Answer in the Ingénue panel on this ticket. Please do not share passwords or keys here.')),

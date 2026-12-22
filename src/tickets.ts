@@ -50,7 +50,7 @@ async function begin(ticket: Ticket, accountId: string, spaceId: string, notify:
     : [];
   const check: TicketCheck = {
     issueId: ticket.id, issueKey: ticket.key, owner: accountId, space, pageIds,
-    ticket: ticket.page, fingerprint: fingerprint(ticket.page), notify, reporter: ticket.reporter,
+    ticket: ticket.page, fingerprint: fingerprint(ticket.page), notify, reporterId: ticket.reporter?.id,
     round: (previous?.round ?? 0) + 1, status: 'queued',
     steps: [], facts: [], questions: [], events: [], usage: { input: 0, output: 0, calls: 0 },
     history, startedAt: new Date().toISOString(),

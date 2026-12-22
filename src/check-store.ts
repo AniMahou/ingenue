@@ -24,7 +24,8 @@ export interface TicketCheck extends Omit<CheckResult, 'status' | 'questions'> {
   ticket: Page;
   fingerprint: string;
   notify: boolean;
-  reporter?: { id: string; name: string };
+  /** Only the account ID. Names are looked up when they are shown, never stored. */
+  reporterId?: string;
   round: number;
   status: CheckResult['status'] | 'queued' | 'running' | 'error';
   questions: CheckQuestion[];

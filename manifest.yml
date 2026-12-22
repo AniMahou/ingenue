@@ -179,7 +179,7 @@ app:
     name: nodejs24.x
   rovo:
     tag: ingenue
-    description: Shows where a new person would get stuck in your team's Confluence pages.
+    description: Finds what a Jira ticket or Confluence page leaves out, before someone gets stuck.
     keywords:
       - onboarding
       - docs
