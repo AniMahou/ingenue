@@ -1,16 +1,24 @@
 import { chat as forgeChat } from '@forge/llm';
 import { Queue } from '@forge/events';
 import type { AsyncEvent } from '@forge/events';
+import { getCheck, saveCheck } from './check-store';
+import type { CheckQuestion, TicketCheck } from './check-store';
+import { checkTicket } from './core/checker';
+import type { Question } from './core/checker';
 import { attemptTask } from './core/newcomer';
+import { TICKET_ID } from './core/ticket';
 import { draftFix, planTasks } from './core/writers';
 import { loadPages, postQuestion } from './confluence';
+import { postTicketQuestions } from './jira';
 import { getAttempt, getRun, linkComment, queuedAttempt, saveAttempt, saveRun } from './store';
 import type { Chat } from './core/types';
 
 export type Job =
   | { kind: 'plan'; runId: string }
   | { kind: 'attempt'; runId: string; taskId: string; number: number }
-  | { kind: 'draft'; runId: string; taskId: string; number: number };
+  | { kind: 'draft'; runId: string; taskId: string; number: number }
+  | { kind: 'check'; issueId: string; round: number }
+  | { kind: 'lines'; issueId: string; round: number };
 
 const queue = new Queue({ key: 'newcomers' });
 export const enqueue = (jobs: Job[]) => queue.push(jobs.map((body) => ({ body })));
@@ -99,9 +107,54 @@ async function draft(runId: string, taskId: string, number: number) {
   }
 }
 
+const open = (questions: Question[]) => questions.map((q): CheckQuestion => ({ ...q, state: 'open' }));
+
+async function check(issueId: string, round: number) {
+  const record = await getCheck(issueId);
+  // The queue may deliver twice. Only a waiting check may start.
+  if (!record || record.round !== round || record.status !== 'queued') return;
+  let latest: TicketCheck = { ...record, status: 'running' };
+  await saveCheck(latest);
+  try {
+    const pages = await loadPages(record.pageIds);
+    const result = await checkTicket({
+      chat, ticket: record.ticket, pages,
+      onEvent: async (soFar) => {
+        latest = { ...record, ...soFar, questions: open(soFar.questions), status: 'running' };
+        await saveCheck(latest);
+      },
+    });
+    await saveCheck({ ...record, ...result, questions: open(result.questions), finishedAt: new Date().toISOString() });
+    if (record.notify && result.questions.length) {
+      // The questions can still be answered in the panel if this fails.
+      await postTicketQuestions(issueId, result.questions.map((q) => q.question), record.reporter)
+        .catch((error) => console.error('Could not comment on the ticket:', message(error)));
+    }
+  } catch (error) {
+    await saveCheck({ ...latest, status: 'error', error: message(error) });
+  }
+}
+
+async function lines(issueId: string, round: number) {
+  const record = await getCheck(issueId);
+  if (!record || record.round !== round || !record.questions.some((q) => q.state === 'drafting')) return;
+  const questions = await Promise.all(record.questions.map(async (q): Promise<CheckQuestion> => {
+    if (q.state !== 'drafting') return q;
+    try {
+      const page = q.pageId === TICKET_ID ? record.ticket : { id: q.pageId, title: q.pageTitle, blocks: [] };
+      return { ...q, line: await draftFix(chat, page, q, q.answer ?? '', record.usage), state: 'draft' };
+    } catch (error) {
+      return { ...q, state: 'error', error: message(error) };
+    }
+  }));
+  await saveCheck({ ...record, questions });
+}
+
 export async function handler(event: AsyncEvent) {
   const job = event.body as unknown as Job;
   if (job.kind === 'plan') await plan(job.runId);
   if (job.kind === 'attempt') await attempt(job.runId, job.taskId, job.number);
   if (job.kind === 'draft') await draft(job.runId, job.taskId, job.number);
+  if (job.kind === 'check') await check(job.issueId, job.round);
+  if (job.kind === 'lines') await lines(job.issueId, job.round);
 }

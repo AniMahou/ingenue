@@ -9,16 +9,17 @@ import {
   setLatest,
 } from './store';
 import type { Run, StoredAttempt } from './store';
+import { defineTickets } from './tickets';
 import { enqueue } from './worker';
 
 const MAX_PAGES = 60;
 const resolver = new Resolver();
 
 /** Errors become data, so the screen can show a sentence instead of a stack trace. */
-function define(key: string, run: (payload: any, accountId: string) => Promise<unknown>) {
+function define(key: string, run: (payload: any, accountId: string, context: any) => Promise<unknown>) {
   resolver.define(key, async ({ payload, context }: any) => {
     try {
-      return { ok: true, data: await run(payload ?? {}, String(context.accountId ?? '')) };
+      return { ok: true, data: await run(payload ?? {}, String(context.accountId ?? ''), context) };
     } catch (error) {
       console.error(`${key} failed:`, error);
       return { ok: false, error: error instanceof Error ? error.message : 'Something went wrong.' };
@@ -186,6 +187,8 @@ define('retry', async ({ runId, taskId, number }, accountId) => {
   if (record.status === 'queued' || record.status === 'running') throw new Error('This newcomer is still working.');
   await sendNext(record);
 });
+
+defineTickets(define);
 
 export const handler = resolver.getDefinitions();
 

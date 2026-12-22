@@ -3,6 +3,7 @@ import { SAMPLE_ANSWERS, SAMPLE_PAGES, SAMPLE_ROLE, SAMPLE_ROOT, SAMPLE_STARTER 
 import { toPage } from '../../../src/core/page.ts';
 import type { RunEvent, Step } from '../../../src/core/types.ts';
 import type { Run, StoredAttempt } from './api.ts';
+import { ticketMock } from './ticket-mock.ts';
 
 const pages = SAMPLE_PAGES.map((s) => toPage(s.key, s.title, s.body));
 const tasks = [
@@ -57,6 +58,7 @@ function tick() {
 }
 
 export async function mock(key: string, payload: any) {
+  if (key.startsWith('ticket')) return ticketMock(key, payload);
   await new Promise((r) => setTimeout(r, 120));
   const at = () => attempts.find((a) => a.taskId === payload.taskId && a.number === payload.number)!;
   switch (key) {

@@ -138,3 +138,18 @@ aside { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); 
 @keyframes pulse { from { opacity: 0.55; } to { opacity: 1; } }
 .keep { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); display: grid; gap: 8px; justify-items: start; }
 .buttons { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* Ticket panel in Jira: it sits inside the ticket, so it brings no page margins of its own */
+.ticket { max-width: none; padding: 4px 4px 12px; }
+.ticket .verdict { font-size: 18px; }
+.ticket .ready { color: var(--grass-text); }
+.ticket .unready { color: var(--brick-text); }
+.ticket .diary li { margin-bottom: 8px; }
+.ticket .diary ul { margin: 8px 0 0; padding-left: 20px; max-width: 680px; }
+.ticket .source { color: var(--muted); font-size: 13px; }
+.ticket .diary .source { display: block; }
+.ticket .questions .blocked { grid-column: auto; margin-top: 0; max-width: none; display: grid; gap: 10px; }
+.ticket .question { font-size: 15px; }
+.ticket .tried, .ticket .added { margin-top: 0; }
+.ticket .again form { max-width: 680px; margin-top: 10px; }
+.ticket .diary .source::first-letter { text-transform: uppercase; }

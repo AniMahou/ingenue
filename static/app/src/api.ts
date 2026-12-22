@@ -23,4 +23,18 @@ export function openPage(pageId: string) {
   if (!DEV) void bridge().then(({ router }) => router.open(`/wiki/pages/viewpage.action?pageId=${encodeURIComponent(pageId)}`));
 }
 
+/** Which of the two screens to show: the ticket panel in Jira, or the page tester in Confluence. */
+export async function inTicket(): Promise<boolean> {
+  if (DEV) return new URLSearchParams(location.search).has('ticket');
+  const { view } = await bridge();
+  return (await view.getContext()).extension?.type === 'jira:issuePanel';
+}
+
+/** Calls back when somebody edits or comments on the ticket. Returns a way to stop. */
+export function onTicketChanged(listener: () => void): () => void {
+  if (DEV) return () => {};
+  const subscription = bridge().then(({ events }) => events.on('JIRA_ISSUE_CHANGED', listener));
+  return () => void subscription.then((s) => s.unsubscribe()).catch(() => {});
+}
+
 export const enableTheme = () => (DEV ? Promise.resolve() : bridge().then(({ view }) => view.theme.enable()));

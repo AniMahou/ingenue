@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { call, enableTheme } from './api.ts';
+import { call, enableTheme, inTicket } from './api.ts';
 import type { Home, PageOption, Snapshot, Space } from './api.ts';
 import { Action, RunView } from './RunView.tsx';
 import { Replay } from './Replay.tsx';
+import { TicketPanel } from './TicketPanel.tsx';
 import './style.css';
 
 function App() {
@@ -196,4 +197,5 @@ function SampleButton({ spaceId, onAdded }: { spaceId: string; onAdded: (rootId:
 }
 
 void enableTheme();
-createRoot(document.getElementById('root')!).render(<App />);
+const root = createRoot(document.getElementById('root')!);
+void inTicket().catch(() => false).then((ticket) => root.render(ticket ? <TicketPanel /> : <App />));

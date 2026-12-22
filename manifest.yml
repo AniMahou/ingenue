@@ -6,6 +6,13 @@ modules:
         function: resolver
       title: Ingénue
       route: ingenue
+  jira:issuePanel:
+    - key: ingenue-ticket
+      resource: main
+      resolver:
+        function: resolver
+      title: Ingénue
+      icon: resource:main;icon.svg
   rovo:agent:
     - key: ingenue-agent
       name: Ingénue
@@ -153,12 +160,19 @@ permissions:
     - read:comment:confluence
     - write:comment:confluence
     - read:confluence-content.summary
+    - read:jira-work
+    - write:jira-work
     - storage:app
   content:
     styles:
       - unsafe-inline
 app:
   id: ari:cloud:ecosystem::app/7a1b6599-7319-460d-b1aa-6129df4ad5c9
+  compatibility:
+    confluence:
+      required: true
+    jira:
+      required: false
   runtime:
     name: nodejs24.x
   rovo:
